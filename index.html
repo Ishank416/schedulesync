@@ -1,0 +1,1531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ScheduleSync — Is my class happening?</title>
+<meta name="description" content="ScheduleSync turns scattered class messages into one corrected timetable for today.">
+<style>
+:root{
+  --bg:#f8f9fa; --surface:#ffffff; --surface2:#f1f3f4; --ink:#1d2733; --muted:#687482;
+  --line:#e8eaed; --brand:#315c8c; --brand-dark:#24486e; --brand-soft:#e8eff6;
+  --amber:#92580a; --amber-soft:#fbf0d9; --red:#a83a32; --red-soft:#f9e8e5;
+  --blue:#315c8c; --blue-soft:#e8eff6; --green:#3d7a4a; --green-soft:#e7f1e8;
+  --radius:14px; --shadow:0 1px 2px rgba(40,35,25,.05),0 8px 24px rgba(40,35,25,.05);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;background:var(--bg);color:var(--ink);line-height:1.45}
+a{color:var(--brand-dark)}
+button{font:inherit;cursor:pointer}
+input,select,textarea{font:inherit}
+:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.wrap{max-width:1040px;margin:0 auto;padding:0 24px 72px}
+header.top{background:var(--surface);border-bottom:1px solid var(--line)}
+.top-in{max-width:1120px;margin:0 auto;padding:13px 20px;display:flex;align-items:center;gap:12px}
+.logo{width:36px;height:36px;border-radius:9px;background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:700;font-size:16px;flex:0 0 auto;}
+.brand h1{font-size:18px;margin:0;letter-spacing:-.01em;font-weight:700}
+.brand p{margin:0;font-size:12.5px;color:var(--muted)}
+.top-right{margin-left:auto;display:flex;align-items:center;gap:9px}
+.pill{display:inline-flex;align-items:center;gap:7px;padding:6px 11px;border-radius:999px;background:var(--green-soft);color:var(--green);font-size:12.5px;font-weight:600;white-space:nowrap}
+.dot{width:7px;height:7px;border-radius:50%;background:#4c9a5f;flex:0 0 auto}
+.btn{border:1px solid #cfc9ba;background:var(--surface);color:var(--ink);padding:9px 15px;border-radius:10px;font-weight:600;font-size:14px;transition:background .15s,border-color .15s}
+.btn:hover{background:var(--surface2)}
+.btn.primary{background:var(--ink);border-color:var(--ink);color:#fff}
+.btn.primary:hover{background:#2c3a49}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.small{padding:7px 11px;font-size:13px;border-radius:8px}
+.hero{padding:48px 0 8px;display:grid;grid-template-columns:1.1fr .9fr;gap:48px;align-items:center}
+.hero h2{font-weight:750;font-size:clamp(30px,4.2vw,44px);line-height:1.12;letter-spacing:-.01em;margin:0 0 14px}
+.hero h2 em{font-style:normal;color:var(--brand)}
+.hero p.lead{font-size:16px;line-height:1.65;color:#46525f;margin:0;max-width:560px}
+.chatbox{background:#f1f3f4;border:1px solid var(--line);border-radius:16px;padding:16px 16px 12px;}
+.chatbox .chat-head{font-size:12.5px;font-weight:700;color:#6b6252;margin:0 2px 12px;display:flex;justify-content:space-between}
+.bubble{background:#fff;border-radius:4px 14px 14px 14px;padding:9px 12px;margin:0 42px 9px 0;font-size:14px;box-shadow:0 1px 1px rgba(0,0,0,.06)}
+.bubble.me{background:#d9e8d2;border-radius:14px 4px 14px 14px;margin:0 0 9px 42px}
+.bubble small{display:block;color:var(--muted);font-size:11px;margin-top:3px}
+.bubble b{font-size:12px;color:var(--brand-dark);display:block;margin-bottom:2px}
+.chat-note{font-size:12.5px;color:#6b6252;margin:10px 2px 2px}
+.hero-card{margin-top:18px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px}
+.hero-card h3{margin:0 0 4px;font-size:15px}
+.hero-card p{margin:0 0 12px;color:var(--muted);font-size:13.5px;line-height:1.55}
+.demo-steps{display:grid;gap:7px;margin:0 0 14px;padding:0;list-style:none}
+.demo-steps li{display:flex;gap:9px;font-size:13.5px;align-items:flex-start;color:#3d4a57}
+.num{width:20px;height:20px;border-radius:50%;background:var(--surface2);border:1px solid var(--line);color:var(--muted);font-size:11.5px;font-weight:700;display:grid;place-items:center;flex:0 0 auto;margin-top:1px}
+.demo-steps li.done{color:var(--muted);text-decoration:line-through}
+.demo-steps li.done .num{background:var(--green);border-color:var(--green);color:#fff;text-decoration:none}
+.grid{display:grid;grid-template-columns:1.08fr .92fr;gap:24px;margin-top:32px;align-items:start}
+.col{display:grid;gap:24px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+.card-head{padding:20px 22px 0;display:flex;align-items:flex-start;gap:12px}
+.card-head h3{margin:0;font-size:16px}
+.card-head p{margin:3px 0 0;color:var(--muted);font-size:13px;line-height:1.5}
+.card-body{padding:16px 22px 22px}
+.head-actions{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.next{background:#22384f;color:#eef3f8;border-color:#22384f}
+.next .card-head h3{color:#fff}
+.next .card-head p{color:#b9c9d9}
+.next-big{display:flex;gap:18px;align-items:center;padding:8px 19px 20px;flex-wrap:wrap}
+.next-time{font-size:40px;font-weight:750;font-variant-numeric:tabular-nums;letter-spacing:-.01em;line-height:1}
+.next-meta{font-size:14px;line-height:1.6;color:#cfdce9}
+.next-meta b{color:#fff;font-size:17px}
+.tag{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:650}
+.tag.confirmed{background:var(--green-soft);color:var(--green)}
+.tag.unconfirmed{background:var(--amber-soft);color:var(--amber)}
+.tag.disputed{background:var(--red-soft);color:var(--red)}
+.tag.moved{background:var(--blue-soft);color:var(--blue)}
+.tag.cancelled{background:var(--red-soft);color:var(--red)}
+.tag.online{background:#eee9f6;color:#5f4b8b}
+.tag.free{background:var(--surface2);color:var(--muted)}
+.daybar{display:flex;gap:7px;flex-wrap:wrap;padding:14px 19px 0}
+.chip{border:1px solid var(--line);background:transparent;border-radius:999px;padding:6px 13px;font-size:13px;font-weight:600;color:#55626f}
+.chip:hover{background:var(--surface2)}
+.chip.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+.day-summary{padding:11px 19px 0;font-size:13px;color:var(--muted)}
+.day-summary b{color:var(--ink)}
+.timeline{padding:6px 19px 14px;display:grid}
+.slot{display:grid;grid-template-columns:76px 20px 1fr auto;gap:11px;padding:14px 8px;margin:0 -8px;border-bottom:1px solid #efece4;align-items:start;border-radius:10px;transition:background .4s}
+.slot:last-child{border-bottom:none}
+.slot.flash{background:#fdf3d8}
+.slot-time{font-weight:650;font-size:13.5px;padding-top:2px;font-variant-numeric:tabular-nums}
+.slot-time span{display:block;font-size:12px;color:var(--muted);font-weight:500;margin-top:1px}
+.rail{display:flex;flex-direction:column;align-items:center;padding-top:6px}
+.rail i{width:9px;height:9px;border-radius:50%;background:var(--surface);border:2.5px solid var(--brand);display:block}
+.slot.is-cancelled .rail i{border-color:var(--red)}
+.slot.is-free .rail i{border-color:#c9c2b2}
+.slot.is-moved .rail i{border-color:var(--amber)}
+.slot h4{margin:0;font-size:15px;font-weight:650}
+.slot.is-cancelled h4{text-decoration:line-through;color:var(--muted)}
+.slot p{margin:3px 0 0;color:var(--muted);font-size:13px}
+.slot .tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
+.why-btn{border:none;background:none;color:var(--brand-dark);font-weight:650;font-size:13px;padding:5px 2px;white-space:nowrap;text-decoration:underline;text-underline-offset:3px}
+.empty{padding:24px 19px;text-align:center;color:var(--muted);font-size:14px}
+label.f{display:block;font-size:13px;font-weight:650;margin:0 0 7px}
+textarea{width:100%;border:1px solid #cfc9ba;border-radius:11px;padding:12px 13px;resize:vertical;min-height:76px;line-height:1.55;background:#fff}
+textarea:focus,select:focus,input:focus{outline:2px solid #b8cadd;border-color:var(--brand)}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row>*{flex:1}
+select,input[type=text],input[type=time]{width:100%;border:1px solid #cfc9ba;border-radius:10px;padding:10px 12px;background:#fff}
+.samples{display:flex;gap:7px;flex-wrap:wrap;margin:11px 0}
+.sample{border:1px solid var(--line);background:var(--surface2);color:#3d4a57;border-radius:999px;padding:6px 11px;font-size:12.5px;font-weight:600;text-align:left}
+.sample:hover{background:#e7e2d6}
+.seg{display:flex;background:var(--surface2);border:1px solid var(--line);border-radius:11px;padding:3px;gap:3px}
+.seg button{flex:1;border:none;background:transparent;padding:8px 6px;border-radius:8px;font-size:13px;font-weight:600;color:var(--muted)}
+.seg button.active{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.hint{font-size:12.5px;color:var(--muted);line-height:1.55;margin-top:11px}
+.result{margin-top:13px;border-radius:11px;padding:12px 14px;font-size:14px;line-height:1.6;display:none}
+.result.show{display:block}
+.result.ok{background:var(--green-soft);color:#274d31}
+.result.warn{background:var(--amber-soft);color:#6b4510}
+.result.bad{background:var(--red-soft);color:#71261f}
+.result b{display:block;margin-bottom:2px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:13px}
+.stat{background:var(--surface2);border-radius:11px;padding:11px;text-align:center}
+.stat b{font-size:21px;display:block;font-variant-numeric:tabular-nums}
+.stat span{font-size:12px;color:var(--muted);font-weight:600}
+.claim{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:9px;background:#fff}
+.claim-top{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.claim-msg{font-size:14px;font-weight:600;margin:0}
+.claim p{margin:6px 0 0;font-size:13px;color:var(--muted);line-height:1.55}
+.src{font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.rank{margin-left:auto;font-size:11.5px;color:var(--muted);font-weight:600}
+.phone-wrap{display:flex;justify-content:center;padding:2px 0}
+.phone{width:min(292px,100%);border:1.5px solid #39434e;border-radius:26px;padding:14px 15px;background:#fff;position:relative}
+.phone:before{content:"";display:block;width:64px;height:4px;border-radius:99px;background:#39434e;margin:0 auto 13px}
+.phone h4{margin:0 0 2px;font-size:15px}
+.phone .sub{font-size:12px;color:var(--muted);margin-bottom:10px}
+.mini{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid #efece4;font-size:13px}
+.mini:last-child{border-bottom:none}
+.mini b{font-weight:650}
+.mini .t{color:var(--muted);white-space:nowrap;font-weight:600;font-variant-numeric:tabular-nums}
+.mini.cancelled b{text-decoration:line-through;color:var(--muted)}
+.sync-note{text-align:center;font-size:12.5px;color:var(--muted);margin-top:11px}
+.sync-note .dot{display:inline-block;vertical-align:middle;margin-right:6px}
+.how{margin-top:24px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:20px 22px;display:grid;grid-template-columns:repeat(3,1fr);gap:26px}
+.how h3{margin:0 0 6px;font-size:15px}
+.how h3 span{color:var(--brand);margin-right:6px}
+.how p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.65}
+footer{margin-top:30px;color:var(--muted);font-size:13px;line-height:1.7;border-top:1px solid var(--line);padding-top:16px}
+.overlay{position:fixed;inset:0;background:rgba(24,30,38,.45);z-index:60;display:none;align-items:flex-end;justify-content:center}
+.overlay.show{display:flex}
+.sheet{background:var(--surface);width:min(600px,100%);max-height:86vh;overflow:auto;border-radius:18px 18px 0 0;padding:22px}
+@media(min-width:700px){.overlay{align-items:center;padding:20px}.sheet{border-radius:18px}}
+.sheet h3{margin:0 30px 6px 0;font-size:18px}
+.sheet .close{float:right;border:none;background:var(--surface2);width:33px;height:33px;border-radius:50%;font-size:16px}
+.evidence{border-left:3px solid var(--brand);background:#f6f8fa;border-radius:0 11px 11px 0;padding:11px 14px;margin:11px 0;font-size:14px;line-height:1.6}
+.evidence .src{display:block;margin-bottom:4px}
+.rule{background:var(--amber-soft);color:#6b4510;border-radius:11px;padding:12px 14px;font-size:13.5px;line-height:1.65;margin:12px 0}
+.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,80px);background:var(--ink);color:#fff;padding:12px 18px;border-radius:11px;font-size:14px;font-weight:600;z-index:80;transition:.3s;max-width:92vw;text-align:center}
+.toast.show{transform:translate(-50%,0)}
+@media(max-width:900px){
+  .hero{grid-template-columns:1fr;gap:22px;padding-top:26px}
+  .grid{grid-template-columns:1fr}
+  .how{grid-template-columns:1fr;gap:18px}
+  .brand p{display:none}
+  .slot{grid-template-columns:64px 16px 1fr}
+  .why-btn{grid-column:3;justify-self:start}
+  .next-time{font-size:33px}
+  .chatbox{transform:none}
+}
+/* Dark theme */
+html[data-theme="dark"]{
+  --bg:#11161c; --surface:#1a212b; --surface2:#232d3a; --ink:#e8edf3; --muted:#9aa8b8;
+  --line:#2c3746; --brand:#7fb0dd; --brand-dark:#a8c9ea; --brand-soft:#22344a;
+  --amber:#e0aa54; --amber-soft:#3a2d16; --red:#e08a82; --red-soft:#3d2220;
+  --blue:#7fb0dd; --blue-soft:#22344a; --green:#82c493; --green-soft:#1e3325;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25);
+}
+html[data-theme="dark"] body{background:var(--bg)}
+html[data-theme="dark"] .hero p.lead,html[data-theme="dark"] .demo-steps li{color:#c3cedb}
+html[data-theme="dark"] .chatbox{background:#171e28}
+html[data-theme="dark"] .bubble{background:#26313f;color:var(--ink)}
+html[data-theme="dark"] .bubble.me{background:#2b4030}
+html[data-theme="dark"] .chatbox .chat-head,html[data-theme="dark"] .chat-note{color:var(--muted)}
+html[data-theme="dark"] textarea,html[data-theme="dark"] select,html[data-theme="dark"] input[type=text],html[data-theme="dark"] input[type=time],html[data-theme="dark"] input[type=search]{background:#141a22;color:var(--ink);border-color:#3a4656}
+html[data-theme="dark"] .claim,html[data-theme="dark"] .phone{background:var(--surface)}
+html[data-theme="dark"] .seg button.active{background:#141a22}
+html[data-theme="dark"] .sample{color:#c3cedb}
+html[data-theme="dark"] .evidence{background:#141a22}
+html[data-theme="dark"] .slot.flash{background:#3a341c}
+html[data-theme="dark"] .slot{border-bottom-color:var(--line)}
+html[data-theme="dark"] .mini{border-bottom-color:var(--line)}
+html[data-theme="dark"] .result.ok{color:#b9e2c4}
+html[data-theme="dark"] .result.warn{color:#f0d3a0}
+html[data-theme="dark"] .result.bad{color:#f2c0ba}
+html[data-theme="dark"] .rule{color:#f0d3a0}
+html[data-theme="dark"] .btn{border-color:#3a4656}
+html[data-theme="dark"] .logo{background:var(--brand);color:#10161e}
+html[data-theme="dark"] .btn.primary{background:var(--brand);border-color:var(--brand);color:#10161e}
+html[data-theme="dark"] .chip.active{background:var(--brand);border-color:var(--brand);color:#10161e}
+html[data-theme="dark"] .toast{background:#e8edf3;color:#141a22}
+/* Toolbar / tools */
+.tools{display:flex;gap:8px;flex-wrap:wrap;padding:12px 19px 2px}
+.tools input[type=search]{flex:2;min-width:150px;border:1px solid #cfc9ba;border-radius:10px;padding:9px 12px;background:#fff}
+.tools select{flex:1;min-width:120px;width:auto}
+.icon-btn{position:relative}
+.badge{position:absolute;top:-6px;right:-6px;background:var(--red);color:#fff;font-size:10.5px;font-weight:700;min-width:18px;height:18px;border-radius:99px;display:grid;place-items:center;padding:0 5px}
+.badge[hidden]{display:none}
+.conflict{margin:12px 19px 0;background:var(--amber-soft);color:var(--amber);border-radius:11px;padding:10px 13px;font-size:13px;line-height:1.55;display:none}
+.conflict.show{display:block}
+.slot-actions{display:flex;gap:2px;align-items:start}
+.edit-btn{border:none;background:none;color:var(--muted);font-weight:650;font-size:13px;padding:5px 4px;white-space:nowrap}
+.edit-btn:hover{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+.countdown{display:inline-block;margin-top:8px;background:rgba(255,255,255,.14);color:#fff;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:650}
+.progress{height:6px;background:var(--surface2);border-radius:99px;overflow:hidden;margin:0 0 14px;display:none}
+.progress.show{display:block}
+.progress i{display:block;height:100%;width:0;background:var(--green);border-radius:99px;transition:width .5s ease}
+.demo-done{display:none;margin-top:13px;background:var(--green-soft);color:var(--green);border-radius:11px;padding:12px 14px;font-size:13.5px;line-height:1.65}
+.demo-done.show{display:block}
+html[data-theme="dark"] .demo-done{color:#b9e2c4}
+.menu-list{display:grid;gap:9px;margin-top:14px}
+.menu-list .btn{text-align:left;padding:12px 14px}
+.menu-list .btn small{display:block;color:var(--muted);font-weight:500;margin-top:2px}
+.notif{border:1px solid var(--line);border-radius:12px;padding:11px 13px;margin-bottom:9px}
+.notif b{font-size:14px}
+.notif p{margin:3px 0 0;color:var(--muted);font-size:13px;line-height:1.55}
+.notif time{font-size:11.5px;color:var(--muted);font-weight:650}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.form-grid .full{grid-column:1/-1}
+.sheet-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:18px}
+.sheet-actions .spacer{flex:1}
+.btn.danger{color:var(--red);border-color:var(--red)}
+.kbd{font-size:11px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 5px;color:var(--muted);background:var(--surface2)}
+@media(max-width:640px){.top-right .pill{display:none}.form-grid{grid-template-columns:1fr}.brand h1{font-size:16px}}
+@media print{header.top,.hero,.grid .col:last-child,.how,footer,.tools,.head-actions,.daybar,.why-btn,.edit-btn{display:none!important}.wrap{padding:0}.grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+
+/* Clean light layout */
+:root{--bg:#f3eee1;--surface:#fffaf0;--surface2:#ece3d0;--ink:#2f2b24;--muted:#71695a;--line:#ded2ba;--brand:#4d6e7e;--brand-dark:#395665;--brand-soft:#dde7e1;--blue:#4d6e7e;--blue-soft:#dde7e1;--green:#5d7c52;--green-soft:#e4ebd6;--amber:#8a5a17;--amber-soft:#f5e7c8;--red:#9c463c;--red-soft:#f3ddd2;--shadow:none;--radius:16px}
+.wrap{max-width:880px;padding:0 20px 48px}
+.top-in{max-width:880px;padding:10px 20px}
+.logo{width:30px;height:30px;font-size:14px;border-radius:8px}
+.brand p{display:none}
+.hero{grid-template-columns:1fr;gap:0;padding:34px 0 4px;max-width:640px}
+.hero h2{font-size:clamp(28px,4vw,36px);margin-bottom:8px}
+.hero p.lead{font-size:15px}
+.chatbox{display:none}
+.hero-card{border:none;background:transparent;padding:14px 0 0;margin-top:8px}
+.hero-card p{margin-bottom:10px}
+.demo-steps{gap:5px;margin-bottom:12px}
+.grid{grid-template-columns:1fr;gap:16px;margin-top:22px;max-width:760px}
+.col{gap:16px}
+.card{box-shadow:none}
+.card-head{padding:16px 18px 0}
+.card-head p{display:none}
+.card-body{padding:12px 18px 18px}
+.next{background:var(--surface);color:var(--ink);border-color:var(--line)}
+.next .card-head h3{color:var(--ink)}
+.next .card-head p{color:var(--muted)}
+.next-big{padding:6px 18px 16px}
+.next-time{font-size:32px}
+.next-meta{color:var(--muted)}
+.next-meta b{color:var(--ink);font-size:16px}
+.countdown{background:var(--surface2);color:var(--ink)}
+.daybar{padding:12px 18px 0}
+.day-summary{padding:8px 18px 0}
+.timeline{padding:2px 18px 10px}
+.slot{padding:11px 6px}
+.tools{display:none;padding:10px 18px 0}
+.tools.show{display:flex}
+.conflict{margin:10px 18px 0}
+.samples{display:none}
+.samples.show{display:flex}
+.hint{display:none}
+.how{display:none}
+footer{margin-top:22px;font-size:12.5px}
+.fold .card-head{cursor:pointer;padding-bottom:16px}
+.fold .card-head h3:after{content:"  ›";color:var(--muted);font-weight:500}
+.fold.open .card-head h3:after{content:"  ⌄"}
+.fold:not(.open) .card-body{display:none}
+.more-wrap{position:relative}
+.more-panel{position:absolute;right:0;top:calc(100% + 8px);background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px;display:none;flex-direction:column;gap:4px;min-width:190px;z-index:50;box-shadow:0 12px 32px rgba(0,0,0,.10)}
+.more-panel.show{display:flex}
+.more-panel .btn{border:none;text-align:left;width:100%}
+.more-panel .badge{position:static;margin-left:6px}
+.examples-link{border:none;background:none;color:var(--brand-dark);font-size:13px;font-weight:600;padding:8px 0 0;cursor:pointer}
+@media(max-width:640px){.wrap{padding:0 14px 40px}.hero{padding-top:24px}}
+
+/* Guided judge demo */
+.demo-steps li{padding:8px 10px;border:1px solid transparent;border-radius:10px;transition:background .25s,border-color .25s,opacity .25s}
+.demo-steps li .step-note{display:block;color:var(--muted);font-size:12.5px;margin-top:1px}
+.demo-steps li.active{background:var(--brand-soft);border-color:var(--line);color:var(--ink)}
+.demo-steps li.active .num{background:var(--brand);border-color:var(--brand);color:#fff}
+.demo-steps li.done{color:var(--ink);text-decoration:none;opacity:.72}
+.demo-steps li.done .num{background:var(--green);border-color:var(--green);color:#fff}
+.demo-status{font-size:13px;color:var(--muted);margin:10px 0 0;min-height:20px}
+#pasteCard{scroll-margin-bottom:170px}
+.slot{scroll-margin-bottom:170px}
+#pasteCard.demo-focus{outline:2px solid var(--brand);outline-offset:3px}
+#applyBtn.demo-pulse{box-shadow:0 0 0 4px var(--brand-soft)}
+.demo-bar{position:fixed;left:50%;bottom:18px;transform:translate(-50%,140%);width:min(640px,calc(100vw - 24px));background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:16px;box-shadow:0 16px 44px rgba(20,28,38,.18);padding:14px 16px;z-index:70;transition:transform .35s ease}
+.demo-bar.show{transform:translate(-50%,0)}
+.demo-bar-top{display:flex;align-items:center;gap:10px}
+.demo-bar-step{font-size:11.5px;font-weight:750;letter-spacing:.06em;text-transform:uppercase;color:var(--brand-dark);white-space:nowrap}
+.demo-bar-msg{font-size:14.5px;font-weight:650;line-height:1.4;margin:5px 0 2px}
+.demo-bar-out{font-size:13px;color:var(--muted);line-height:1.5;margin:0}
+.demo-segs{display:flex;gap:5px;margin:11px 0 0}
+.demo-segs i{height:4px;flex:1;border-radius:99px;background:var(--surface2);overflow:hidden;position:relative}
+.demo-segs i:after{content:"";position:absolute;inset:0;background:var(--green);transform:scaleX(0);transform-origin:left;transition:transform .45s ease}
+.demo-segs i.done:after{transform:scaleX(1)}
+.demo-segs i.active:after{transform:scaleX(.45);background:var(--brand)}
+.demo-bar-actions{display:flex;gap:8px;margin-left:auto;flex:0 0 auto}
+.demo-bar-actions .btn{padding:6px 10px;font-size:12.5px;border-radius:8px}
+@media(max-width:640px){.demo-bar{bottom:10px;padding:12px 13px}.demo-bar-msg{font-size:14px}}
+
+/* Warm paper palette — muted blue + sage, cream not white */
+header.top{background:#f8f2e3}
+.btn{border-color:#d8cbb0}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:#fffaf0}
+.btn.primary:hover{background:var(--brand-dark)}
+.chip{color:#5f594c}
+.chip.active{background:var(--brand);border-color:var(--brand);color:#fffaf0}
+.hero p.lead,.demo-steps li,.sample{color:#514b3f}
+.chatbox{background:#eee5d2}
+.bubble{background:#fffaf0}
+.bubble.me{background:#dfe8cf}
+textarea,select,input[type=text],input[type=time],.tools input[type=search]{background:#fffdf4;border-color:#d8cbb0;color:var(--ink)}
+textarea:focus,select:focus,input:focus{outline-color:#b9cbc2}
+.seg button.active{background:#fffaf0}
+.claim{background:#fffdf4}
+.phone{background:#fffaf0;border-color:#5c665f}
+.phone:before{background:#5c665f}
+.evidence{background:#eef0e2}
+.slot{border-bottom-color:#e7dcc4}
+.mini{border-bottom-color:#e7dcc4}
+.slot.flash{background:#f7ead0}
+.tag.online{background:#e6e2d2;color:#5d5a4a}
+.dot{background:#7d9a6d}
+.logo{width:34px;height:34px;border-radius:10px 10px 10px 4px;background:var(--brand);color:#f7efdb;transform:rotate(-2deg);box-shadow:0 1px 0 rgba(70,58,35,.18)}
+.logo svg{width:21px;height:21px;display:block}
+.logo .logo-dot{fill:#b5c69b}
+html[data-theme="dark"] .logo{color:#1d2a30}
+html[data-theme="dark"] .logo .logo-dot{fill:#5d7c52}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-in">
+    <div class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><path d="M12 12.2v3l2.2 1.4"/><circle class="logo-dot" cx="17.6" cy="17.4" r="1.5" stroke="none"/></svg></div>
+    <div class="brand">
+      <h1>ScheduleSync</h1>
+      <p>One corrected timetable, from scattered class messages</p>
+    </div>
+    <div class="top-right">
+      <span class="pill"><span class="dot"></span><span id="syncLabel">Live sync on</span></span>
+      <button class="btn small icon-btn" id="notifyBtn" type="button" aria-label="Notifications">Alerts<span class="badge" id="notifyBadge" hidden>0</span></button>
+      <button class="btn small" id="exportBtn" type="button">Export</button>
+      <button class="btn small" id="themeBtn" type="button" aria-label="Toggle dark mode">Dark</button>
+      <button class="btn small" id="resetBtn" type="button">Reset demo</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <div>
+      <h2>Is my class happening, <em>when, and where?</em></h2>
+      <p class="lead">Paste the latest class message. ScheduleSync keeps one corrected timetable for today.</p>
+      <div class="hero-card">
+      <h3>Try the judge demo</h3>
+      <p>Three messages, about 15 seconds. Watch the timetable settle on one answer.</p>
+      <ol class="demo-steps" id="demoSteps">
+        <li data-step="1"><span class="num">1</span><span>CR: “DBMS class is cancelled today”<span class="step-note">The timetable marks DBMS cancelled.</span></span></li>
+        <li data-step="2"><span class="num">2</span><span>CR corrects it: “DBMS at 2 PM in Lab 3”<span class="step-note">The later correction revives and moves the class.</span></span></li>
+        <li data-step="3"><span class="num">3</span><span>Student: “Maybe DBMS will be online”<span class="step-note">A rumour is shown, but cannot override the CR.</span></span></li>
+      </ol>
+      <div class="progress" id="demoProgress" aria-hidden="true"><i></i></div>
+      <button class="btn primary" id="runDemoBtn" type="button" style="width:100%">Run the demo</button>
+      <p class="demo-status" id="demoStatus" aria-live="polite"></p>
+      <div class="demo-done" id="demoDone" role="status"></div>
+      </div>
+    </div>
+    <div class="chatbox" aria-hidden="true">
+      <p class="chat-head"><span>IT Section A — class group</span><span>9:42 AM</span></p>
+      <div class="bubble"><b>CR</b>DBMS class is cancelled today<small>9:31 AM</small></div>
+      <div class="bubble"><b>CR</b>Wait — sir said it will be held at 2 PM in Lab 3<small>9:38 AM</small></div>
+      <div class="bubble me">So do we go or not??<small>9:42 AM</small></div>
+      <p class="chat-note">This exact confusion, every other morning. ScheduleSync ends it.</p>
+    </div>
+  </section>
+
+  <div class="grid">
+    <!-- LEFT -->
+    <div class="col">
+      <section class="card next" aria-label="Next class">
+        <div class="card-head">
+          <div>
+            <h3>Next up today</h3>
+            <p id="todayLine">B.Tech IT · Section A</p>
+          </div>
+          <div class="head-actions"><span class="tag confirmed" id="nextTag">Confirmed</span></div>
+        </div>
+        <div class="next-big" id="nextBox"></div>
+      </section>
+
+      <section class="card" aria-label="Today timetable">
+        <div class="card-head">
+          <div>
+            <h3>Today's timetable</h3>
+            <p>Updated from class messages.</p>
+          </div>
+          <div class="head-actions">
+            <button class="btn small" id="shareBtn" type="button">Copy for WhatsApp</button>
+            <button class="btn small" id="undoBtn" type="button" disabled>Undo</button>
+            <button class="btn small" id="redoBtn" type="button" disabled>Redo</button>
+          </div>
+        </div>
+        <div class="daybar" id="daybar"></div>
+        <div class="tools">
+          <input type="search" id="searchInput" placeholder="Search subject, room or teacher…" aria-label="Search timetable">
+          <select id="statusFilter" aria-label="Filter by status">
+            <option value="all">All classes</option>
+            <option value="confirmed">Confirmed</option>
+            <option value="moved">Moved</option>
+            <option value="online">Online</option>
+            <option value="cancelled">Cancelled</option>
+            <option value="free">Free</option>
+          </select>
+        </div>
+        <div class="conflict" id="conflictBox" role="alert"></div>
+        <p class="day-summary" id="daySummary"></p>
+        <div class="timeline" id="timeline"></div>
+      </section>
+
+      <section class="card" aria-label="Add a class">
+        <div class="card-head">
+          <div><h3>Add a class manually</h3></div>
+        </div>
+        <div class="card-body">
+          <div class="row">
+            <div style="flex:2"><label class="f" for="addSubject">Subject</label><input type="text" id="addSubject" placeholder="e.g. Physics"></div>
+            <div><label class="f" for="addTime">Time</label><input type="time" id="addTime" value="16:00"></div>
+            <div><label class="f" for="addRoom">Room</label><input type="text" id="addRoom" placeholder="Room 204"></div>
+          </div>
+          <button class="btn" id="addBtn" type="button" style="margin-top:14px">Add to today</button>
+        </div>
+      </section>
+    </div>
+
+    <!-- RIGHT -->
+    <div class="col">
+      <section class="card" id="pasteCard" aria-label="Paste an update">
+        <div class="card-head">
+          <div>
+            <h3>Paste a class update</h3>
+            
+          </div>
+        </div>
+        <div class="card-body">
+          <label class="f" for="msgInput">Message</label>
+          <textarea id="msgInput" placeholder="e.g. DBMS class is cancelled today"></textarea>
+          <div class="samples" id="samples"></div>
+          <div class="row">
+            <div>
+              <label class="f" id="sourceLabel">Who said it?</label>
+              <div class="seg" role="group" aria-labelledby="sourceLabel" id="sourceSeg">
+                <button type="button" data-src="teacher">Teacher</button>
+                <button type="button" data-src="cr" class="active">CR</button>
+                <button type="button" data-src="student">Student</button>
+              </div>
+              <select id="sourceSelect" hidden aria-hidden="true" tabindex="-1">
+                <option value="teacher">Teacher's notice</option>
+                <option value="cr" selected>CR / class rep</option>
+                <option value="student">A student</option>
+              </select>
+            </div>
+          </div>
+          <button class="btn primary" id="applyBtn" type="button" style="width:100%;margin-top:16px;padding:13px">Update timetable</button>
+          <div class="result" id="resultBox" role="status"></div>
+          <p class="hint">Teacher &gt; CR &gt; Student. Rumours are marked unconfirmed. Paste several messages, one per line, to apply them in order. Press <span class="kbd">Ctrl</span>+<span class="kbd">Enter</span> to update.</p>
+        </div>
+      </section>
+
+      <section class="card" aria-label="Student view">
+        <div class="card-head">
+          <div><h3>What students see</h3></div>
+        </div>
+        <div class="card-body">
+          <div class="phone-wrap">
+            <div class="phone">
+              <h4>Today · IT Section A</h4>
+              <div class="sub" id="phoneSub">Synced just now</div>
+              <div id="phoneList"></div>
+            </div>
+          </div>
+          <p class="sync-note"><span class="dot"></span>Open this page in a second tab — changes sync across tabs instantly.</p>
+        </div>
+      </section>
+
+      <section class="card" aria-label="Update history">
+        <div class="card-head">
+          <div><h3>Update history</h3></div>
+        </div>
+        <div class="card-body">
+          <div class="stats">
+            <div class="stat"><b id="statConfirmed">0</b><span>Confirmed</span></div>
+            <div class="stat"><b id="statUnconfirmed">0</b><span>Unconfirmed</span></div>
+            <div class="stat"><b id="statDisputed">0</b><span>Disputed</span></div>
+          </div>
+          <div id="claims"></div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <section class="how">
+    <div>
+      <h3><span>1.</span>Paste, don't retype</h3>
+      <p>The CR forwards one message. ScheduleSync reads the subject, time, room and change —
+      even from a short message like “2 PM, Lab 3”.</p>
+    </div>
+    <div>
+      <h3><span>2.</span>Contradictions, resolved</h3>
+      <p>“Cancelled” followed by “no, at 2 PM instead”? The later correction from an equal or
+      higher source wins. A student rumour can't override a teacher.</p>
+    </div>
+    <div>
+      <h3><span>3.</span>Always ask “why?”</h3>
+      <p>Every change keeps its source message and the rule that applied it.
+      Nothing changes silently, and any change can be undone.</p>
+    </div>
+  </section>
+
+  <footer>
+    ScheduleSync — made by a first-year who got tired of reaching the wrong room.<br>
+    Built for the JioCoder Hackathon, January 2027. Demo uses a sample class;
+    the real version syncs the whole class through Supabase, with AI reading the messages server-side.
+  </footer>
+</main>
+
+<div class="overlay" id="whyOverlay" role="dialog" aria-modal="true" aria-labelledby="whyTitle">
+  <div class="sheet">
+    <button class="close" id="whyClose" type="button" aria-label="Close">✕</button>
+    <h3 id="whyTitle">Why did this change?</h3>
+    <div id="whyBody"></div>
+  </div>
+</div>
+<div class="overlay" id="editOverlay" role="dialog" aria-modal="true" aria-labelledby="editTitle">
+  <div class="sheet">
+    <button class="close" data-close="editOverlay" type="button" aria-label="Close">✕</button>
+    <h3 id="editTitle">Edit class</h3>
+    <p style="color:var(--muted);font-size:13.5px;margin:0">Fix the base timetable here. Message updates still apply on top.</p>
+    <div class="form-grid">
+      <div class="full"><label class="f" for="editSubject">Subject</label><input type="text" id="editSubject"></div>
+      <div><label class="f" for="editStart">Starts</label><input type="time" id="editStart"></div>
+      <div><label class="f" for="editEnd">Ends</label><input type="time" id="editEnd"></div>
+      <div><label class="f" for="editRoom">Room</label><input type="text" id="editRoom"></div>
+      <div><label class="f" for="editTeacher">Teacher</label><input type="text" id="editTeacher" placeholder="Optional"></div>
+      <div class="full"><label class="f" for="editStatus">Status</label>
+        <select id="editStatus">
+          <option value="confirmed">Confirmed</option><option value="moved">Moved</option>
+          <option value="online">Online</option><option value="cancelled">Cancelled</option>
+          <option value="free">Free period</option>
+        </select></div>
+    </div>
+    <div class="result bad" id="editError" role="alert"></div>
+    <div class="sheet-actions">
+      <button class="btn danger" id="deleteSlotBtn" type="button">Delete class</button>
+      <span class="spacer"></span>
+      <button class="btn" data-close="editOverlay" type="button">Cancel</button>
+      <button class="btn primary" id="saveSlotBtn" type="button">Save changes</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="exportOverlay" role="dialog" aria-modal="true" aria-labelledby="exportTitle">
+  <div class="sheet">
+    <button class="close" data-close="exportOverlay" type="button" aria-label="Close">✕</button>
+    <h3 id="exportTitle">Export &amp; share</h3>
+    <p style="color:var(--muted);font-size:13.5px;margin:0">Take today's corrected timetable anywhere.</p>
+    <div class="menu-list">
+      <button class="btn" id="exportIcsBtn" type="button">Calendar file (.ics)<small>Add today's classes to Google Calendar or Apple Calendar</small></button>
+      <button class="btn" id="exportCsvBtn" type="button">Spreadsheet (.csv)<small>Open in Excel or Google Sheets</small></button>
+      <button class="btn" id="exportJsonBtn" type="button">Backup (.json)<small>Full timetable, updates and history</small></button>
+      <button class="btn" id="importJsonBtn" type="button">Restore backup<small>Load a ScheduleSync .json backup</small></button>
+      <input type="file" id="importFile" accept="application/json,.json" hidden>
+      <button class="btn" id="printBtn" type="button">Print timetable<small>Clean one-page printout</small></button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="notifyOverlay" role="dialog" aria-modal="true" aria-labelledby="notifyTitle">
+  <div class="sheet">
+    <button class="close" data-close="notifyOverlay" type="button" aria-label="Close">✕</button>
+    <h3 id="notifyTitle">Class alerts</h3>
+    <p style="color:var(--muted);font-size:13.5px;margin:0 0 14px">Every timetable change lands here, so nothing changes silently.</p>
+    <div class="sheet-actions" style="margin:0 0 16px">
+      <button class="btn small" id="enableNotifyBtn" type="button">Enable browser notifications</button>
+      <button class="btn small" id="clearNotifyBtn" type="button">Clear alerts</button>
+    </div>
+    <div id="notifyList"></div>
+  </div>
+</div>
+<div class="demo-bar" id="demoBar" role="status" aria-live="polite" aria-label="Demo progress">
+  <div class="demo-bar-top">
+    <span class="demo-bar-step" id="demoBarStep">Demo</span>
+    <div class="demo-bar-actions">
+      <button class="btn" id="demoWhyBtn" type="button" hidden>Why DBMS?</button>
+      <button class="btn" id="demoStopBtn" type="button">Stop</button>
+      <button class="btn" id="demoCloseBtn" type="button" hidden>Close</button>
+    </div>
+  </div>
+  <p class="demo-bar-msg" id="demoBarMsg"></p>
+  <p class="demo-bar-out" id="demoBarOut"></p>
+  <div class="demo-segs" id="demoSegs" aria-hidden="true"><i></i><i></i><i></i></div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+"use strict";
+/* ============================================================
+   ScheduleSync — demo build (no backend required)
+   Production shape (Supabase-ready):
+     classes(id, name) · members(class_id, user_id, role)
+     weekly_slots(class_id, subject, day, start, room, teacher)
+     claims(class_id, slot_id, message, source_level, type, status)
+   The parser below is the local stand-in for AI extraction
+   (Gemini structured output behind a Supabase Edge Function).
+   Conflict rules + UI stay exactly the same when swapped in.
+   ============================================================ */
+
+const SOURCE_RANK = { teacher: 3, cr: 2, student: 1 };
+const SOURCE_LABEL = { teacher: "Teacher's notice", cr: "CR / class rep", student: "A student" };
+const STORAGE_KEY = "schedulesync-v1";
+
+const SUBJECT_ALIASES = [
+  ["DBMS", ["dbms","database","data base"]],
+  ["Engineering Mathematics", ["maths","math","engineering mathematics","eng maths"]],
+  ["FEE", ["fee","electronics","fundamentals of electronics"]],
+  ["C Programming", ["c programming","c lab","programming in c"]],
+  ["IWD", ["iwd","web development","internet and web"]],
+  ["Physics", ["physics"]],
+  ["Chemistry", ["chemistry"]],
+  ["English", ["english"]],
+];
+
+function sampleState(){
+  return {
+    dayOffset: 0,
+    slots: [
+      {id:"s1", subject:"Engineering Mathematics", start:"09:00", end:"10:00", room:"Room 204", teacher:"Dr. Sharma", status:"confirmed"},
+      {id:"s2", subject:"DBMS", start:"10:00", end:"11:00", room:"Room 301", teacher:"Prof. Verma", status:"confirmed"},
+      {id:"s3", subject:"FEE", start:"11:00", end:"12:00", room:"Room 112", teacher:"Dr. Gupta", status:"confirmed"},
+      {id:"s4", subject:"Lunch break", start:"12:00", end:"13:00", room:"Mess", teacher:"", status:"free"},
+      {id:"s5", subject:"IWD", start:"13:00", end:"14:00", room:"Room 205", teacher:"Ms. Singh", status:"confirmed"},
+      {id:"s6", subject:"Free period", start:"14:00", end:"15:00", room:"Library", teacher:"", status:"free"},
+      {id:"s7", subject:"C Programming", start:"15:00", end:"16:00", room:"Lab 1", teacher:"Mr. Khan", status:"confirmed"},
+    ],
+    claims: [],
+    notifications: [],
+    unread: 0,
+    history: [],          // snapshots for undo
+    future: [],           // snapshots for redo
+    lastSubject: null,    // lets "nahi, 2 baje hogi" refer to the previous subject
+    seq: 0,
+  };
+}
+
+let state = load() || sampleState();
+
+function load(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(!raw) return null;
+    const parsed = JSON.parse(raw);
+    if(!parsed || !Array.isArray(parsed.slots)) return null;
+    parsed.claims = Array.isArray(parsed.claims) ? parsed.claims : [];
+    parsed.notifications = Array.isArray(parsed.notifications) ? parsed.notifications : [];
+    parsed.history = Array.isArray(parsed.history) ? parsed.history : [];
+    parsed.future = Array.isArray(parsed.future) ? parsed.future : [];
+    parsed.unread = Number(parsed.unread) || 0;
+    parsed.seq = Number(parsed.seq) || 0;
+    return parsed;
+  }catch(e){ return null; }
+}
+function save(){
+  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }catch(e){}
+}
+/* Cross-tab live sync (simulates Supabase Realtime for the demo) */
+window.addEventListener("storage", (e)=>{
+  if(e.key !== STORAGE_KEY || !e.newValue) return;
+  try{
+    state = JSON.parse(e.newValue);
+    render();
+    toast("Synced a change from another tab");
+  }catch(err){}
+});
+
+/* ---------------- Parser (AI-extraction stand-in) ---------------- */
+function detectSubject(text){
+  const t = " " + text.toLowerCase() + " ";
+  for(const [name, aliases] of SUBJECT_ALIASES){
+    for(const a of aliases){
+      if(t.includes(" " + a + " ") || t.includes(" " + a + ",") || t.includes(" " + a + ".") || t.startsWith(" " + a)){
+        return name;
+      }
+    }
+  }
+  // Also match any subject already on today's timetable (e.g. manually added)
+  for(const slot of state.slots){
+    if(slot.subject.length > 2 && t.includes(slot.subject.toLowerCase())) return slot.subject;
+  }
+  return null;
+}
+function detectTime(text){
+  const t = text.toLowerCase();
+  let m = t.match(/(\d{1,2})(?::(\d{2}))?\s*(baje|pm|am)/);
+  if(m){
+    let h = parseInt(m[1], 10);
+    const min = m[2] ? parseInt(m[2], 10) : 0;
+    if(m[3] === "pm" && h < 12) h += 12;
+    if(m[3] === "am" && h === 12) h = 0;
+    if(m[3] === "baje" && h >= 1 && h <= 7) h += 12; // college afternoon: "2 baje" = 14:00
+    return pad(h) + ":" + pad(min);
+  }
+  m = t.match(/\b([01]?\d|2[0-3]):([0-5]\d)\b/);
+  if(m) return pad(parseInt(m[1],10)) + ":" + m[2];
+  return null;
+}
+function detectRoom(text){
+  let m = text.match(/\blab\s*-?\s*(\d+)\b/i);
+  if(m) return "Lab " + m[1];
+  m = text.match(/\broom\s*(?:no\.?)?\s*(\d+)\b/i);
+  if(m) return "Room " + m[1];
+  m = text.match(/\broom\s*(\d{2,4})\b/i) || text.match(/\b(\d{3})\s*(?:mein|me|room)\b/i);
+  if(m) return "Room " + m[1];
+  return null;
+}
+function parseMessage(raw){
+  const text = raw.trim();
+  const t = text.toLowerCase();
+  const subject = detectSubject(text) || state.lastSubject;
+  const time = detectTime(text);
+  const room = detectRoom(text);
+  const uncertain = /\b(shayad|maybe|probably|lagta hai|sunna hai|suna hai)\b/.test(t);
+  const correction = /\b(nahi|nahin|actually|correction|update|change)\b/.test(t);
+  let type = null;
+  if(/\b(cancel|cancelled|canceled|nahi hogi|nahin hogi|no class|class off|chhutti)\b/.test(t) && !time) type = "cancel";
+  else if(/\bonline\b/.test(t)) type = "online";
+  else if(time || room || correction) type = "move";
+  else if(/\b(hogi|hai|class|lecture)\b/.test(t)) type = "confirm";
+  return { text, subject, time, room, uncertain, correction, type };
+}
+function pad(n){ return String(n).padStart(2,"0"); }
+function fmt(time){
+  if(!time) return "";
+  let [h,m] = time.split(":").map(Number);
+  const ap = h >= 12 ? "PM" : "AM";
+  h = h % 12 || 12;
+  return h + ":" + pad(m) + " " + ap;
+}
+function addHour(time){
+  let [h,m] = time.split(":").map(Number);
+  return pad((h+1)%24) + ":" + pad(m);
+}
+
+/* ---------------- Conflict resolution ----------------
+   Rules:
+   1. A claim becomes a "claim", never edits the timetable directly.
+   2. Uncertain wording ("shayad…") from a student => unconfirmed, no edit.
+   3. If a higher-ranked source already decided this slot, a lower-ranked
+      contradictory claim is disputed and does not edit.
+   4. A later correction from an equal/higher source overrides earlier claims.
+------------------------------------------------------ */
+function snapshot(){
+  return JSON.stringify({slots:state.slots, claims:state.claims, lastSubject:state.lastSubject});
+}
+function pushHistory(){
+  state.history.push(snapshot());
+  if(state.history.length > 30) state.history.shift();
+  state.future = [];
+}
+function notify(title, body){
+  const item = {id:"n"+Date.now()+Math.floor(Math.random()*999), title, body,
+    at:new Date().toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})};
+  state.notifications.unshift(item);
+  state.notifications = state.notifications.slice(0, 30);
+  state.unread = (state.unread||0) + 1;
+  try{
+    if("Notification" in window && Notification.permission === "granted" && document.hidden){
+      new Notification("ScheduleSync: " + title, {body});
+    }
+  }catch(e){}
+}
+function overlaps(a, b){
+  return a.start < b.end && b.start < a.end;
+}
+function findConflicts(slots){
+  const live = slots.filter(x=>!["cancelled","free"].includes(x.status));
+  const out = [];
+  for(let i=0;i<live.length;i++) for(let j=i+1;j<live.length;j++){
+    if(overlaps(live[i], live[j])) out.push([live[i], live[j]]);
+  }
+  return out;
+}
+function applyMessage(raw, source){
+  const parsed = parseMessage(raw);
+  if(!parsed.subject){
+    return {ok:false, level:"bad", title:"Couldn't find the subject",
+      body:"Mention the subject name, e.g. “DBMS class is cancelled”. Nothing was changed."};
+  }
+  const slot = state.slots.find(s => s.subject === parsed.subject);
+  if(!slot){
+    return {ok:false, level:"bad", title:parsed.subject + " isn't on today's timetable",
+      body:"Add it manually below first, then paste updates about it. Nothing was changed."};
+  }
+  if(!parsed.type){
+    return {ok:false, level:"warn", title:"Couldn't tell what changed",
+      body:"Try words like cancel, online, a new time (“2 PM”) or a room (“Lab 3”). Nothing was changed."};
+  }
+
+  const rank = SOURCE_RANK[source];
+  const prior = state.claims.filter(c => c.slotId === slot.id && c.status === "confirmed");
+  const highestPrior = prior.reduce((mx,c)=>Math.max(mx,c.rank), 0);
+
+  pushHistory();
+
+  const claim = {
+    id: "c" + (++state.seq), slotId: slot.id, subject: slot.subject,
+    message: parsed.text, source, rank, type: parsed.type,
+    time: parsed.time, room: parsed.room,
+    status: "confirmed", note: "", at: new Date().toLocaleTimeString([], {hour:"numeric",minute:"2-digit"}),
+  };
+
+  if(parsed.uncertain && rank === 1){
+    claim.status = "unconfirmed";
+    claim.note = "Uncertain wording from a student — shown to the class, but the timetable was not changed.";
+    state.claims.unshift(claim);
+    state.lastSubject = slot.subject;
+    notify("Unconfirmed rumour", slot.subject + ": “" + parsed.text + "” — timetable unchanged.");
+    save(); render();
+    return {ok:true, level:"warn", title:"Marked unconfirmed",
+      body:"“" + parsed.text + "” sounds like a rumour, so " + slot.subject + " stays as scheduled until the CR or teacher confirms."};
+  }
+
+  if(rank < highestPrior){
+    claim.status = "disputed";
+    claim.note = "A higher-ranked source already decided this class, so this claim did not change the timetable.";
+    state.claims.unshift(claim);
+    state.lastSubject = slot.subject;
+    notify("Disputed update", slot.subject + ": official version kept over a lower-ranked claim.");
+    save(); render();
+    return {ok:true, level:"warn", title:"Kept the official version",
+      body:"A " + SOURCE_LABEL[source].toLowerCase() + " can't override an earlier teacher/CR decision about " + slot.subject + ". The claim is saved as disputed."};
+  }
+
+  // Apply the change
+  const before = slot.subject + " at " + fmt(slot.start) + ", " + slot.room;
+  if(parsed.type === "cancel"){
+    slot.status = "cancelled";
+    claim.note = "Class cancelled. Later corrections from the CR or teacher can revive it.";
+  } else if(parsed.type === "online"){
+    slot.status = "online";
+    slot.room = "Online";
+    if(parsed.time){ slot.start = parsed.time; slot.end = addHour(parsed.time); }
+    claim.note = "Class moved online" + (parsed.time ? " at " + fmt(parsed.time) : "") + ".";
+  } else if(parsed.type === "move"){
+    const wasCancelled = slot.status === "cancelled";
+    if(parsed.time){ slot.start = parsed.time; slot.end = addHour(parsed.time); }
+    if(parsed.room) slot.room = parsed.room;
+    slot.status = "moved";
+    claim.note = (wasCancelled ? "Correction revived the cancelled class. " : "") +
+      "Now at " + fmt(slot.start) + ", " + slot.room + ".";
+    // Clear a free period that the moved class now occupies
+    state.slots = state.slots.filter(s => !(s.status === "free" && s.start === slot.start && s.id !== slot.id));
+  } else {
+    slot.status = "confirmed";
+    claim.note = "Confirmed as scheduled.";
+  }
+  state.slots.sort((a,b)=>a.start.localeCompare(b.start));
+  state.claims.unshift(claim);
+  state.lastSubject = slot.subject;
+  notify(slot.subject + (slot.status==="cancelled" ? " cancelled" : " updated"),
+    slot.status==="cancelled" ? "No class today. Source: " + SOURCE_LABEL[source] + "."
+      : "Now " + fmt(slot.start) + ", " + slot.room + ". Source: " + SOURCE_LABEL[source] + ".");
+  save(); render(slot.id);
+  return {ok:true, level:"ok", title:"Timetable updated",
+    body: before + "  →  " + slot.subject + (slot.status==="cancelled" ? " cancelled" :
+      " at " + fmt(slot.start) + ", " + slot.room) + ". Students see this instantly."};
+}
+
+/* ---------------- Rendering ---------------- */
+const $ = (id)=>document.getElementById(id);
+function esc(s){ return String(s ?? "").replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+function statusTag(slot){
+  const map = {
+    confirmed:'<span class="tag confirmed">Confirmed</span>',
+    cancelled:'<span class="tag cancelled">Cancelled</span>',
+    moved:'<span class="tag moved">Moved</span>',
+    online:'<span class="tag online">Online</span>',
+    free:'<span class="tag free">Free</span>',
+  };
+  return map[slot.status] || "";
+}
+function claimsFor(slotId){ return state.claims.filter(c=>c.slotId===slotId); }
+
+function countdownText(slot){
+  const now = new Date();
+  const [h,m] = slot.start.split(":").map(Number);
+  const target = new Date(now); target.setHours(h, m, 0, 0);
+  let diff = Math.round((target - now) / 60000);
+  let when = "today";
+  if(diff < -60){ target.setDate(target.getDate()+1); diff = Math.round((target-now)/60000); when = "tomorrow"; }
+  if(diff <= 0) return "Happening now / just started";
+  if(diff < 60) return "Starts in " + diff + " min (" + when + ")";
+  const hrs = Math.floor(diff/60), mins = diff%60;
+  return "Starts in " + hrs + "h" + (mins ? " " + mins + "m" : "") + " (" + when + ")";
+}
+function render(flashId){
+  // Date line
+  const d = new Date(); d.setDate(d.getDate() + (state.dayOffset||0));
+  const dayName = d.toLocaleDateString([], {weekday:"long", day:"numeric", month:"long"});
+  $("todayLine").textContent = dayName + " · B.Tech IT · Section A";
+
+  // Day chips (demo: today only has data)
+  $("daybar").innerHTML = ["Yesterday","Today","Tomorrow"].map((label,i)=>{
+    const off = i-1;
+    return `<button type="button" class="chip ${off===(state.dayOffset||0)?"active":""}" data-day="${off}">${label}</button>`;
+  }).join("");
+  document.querySelectorAll("#daybar .chip").forEach(chip=>{
+    chip.addEventListener("click", ()=>{
+      state.dayOffset = Number(chip.dataset.day); save(); render();
+      if(state.dayOffset !== 0) toast("Demo data is for today — showing today's corrected timetable");
+    });
+  });
+
+  // Search + filter
+  const query = ($("searchInput")?.value || "").trim().toLowerCase();
+  const filter = $("statusFilter")?.value || "all";
+  const visibleSlots = state.slots.filter(slot=>{
+    if(filter !== "all" && slot.status !== filter) return false;
+    if(!query) return true;
+    return [slot.subject, slot.room, slot.teacher, slot.status].join(" ").toLowerCase().includes(query);
+  });
+  const conflicts = findConflicts(state.slots);
+  const cbox = $("conflictBox");
+  if(cbox){
+    cbox.className = "conflict" + (conflicts.length ? " show" : "");
+    cbox.innerHTML = conflicts.length
+      ? "<b>Timing clash:</b> " + conflicts.map(([a,b])=>esc(a.subject)+" ("+fmt(a.start)+"–"+fmt(a.end)+") overlaps "+esc(b.subject)+" ("+fmt(b.start)+"–"+fmt(b.end)+")").join("; ") + ". Edit one of them to fix it."
+      : "";
+  }
+
+  // Timeline
+  $("timeline").innerHTML = visibleSlots.map(slot=>{
+    const related = claimsFor(slot.id);
+    return `<div class="slot is-${slot.status} ${slot.id===flashId?"flash":""}" id="slot-${slot.id}">
+      <div class="slot-time">${fmt(slot.start)}<span>${fmt(slot.end)}</span></div>
+      <div class="rail"><i></i></div>
+      <div>
+        <h4>${esc(slot.subject)}</h4>
+        <p>${esc(slot.room)}${slot.teacher ? " · " + esc(slot.teacher) : ""}</p>
+        <div class="tags">${statusTag(slot)}${related.length?`<span class="tag free">${related.length} update${related.length>1?"s":""}</span>`:""}</div>
+      </div>
+      <div class="slot-actions">
+        ${related.length ? `<button type="button" class="why-btn" data-why="${slot.id}">Why?</button>` : ""}
+        <button type="button" class="edit-btn" data-edit="${slot.id}" aria-label="Edit ${esc(slot.subject)}">Edit</button>
+      </div>
+    </div>`;
+  }).join("") || `<div class="empty">${query || filter!=="all" ? "No classes match your search." : "No classes today."}</div>`;
+  document.querySelectorAll("[data-why]").forEach(btn=>{
+    btn.addEventListener("click", ()=>showWhy(btn.dataset.why));
+  });
+  document.querySelectorAll("[data-edit]").forEach(btn=>{
+    btn.addEventListener("click", ()=>openEdit(btn.dataset.edit));
+  });
+
+  // Next class: first non-cancelled, non-free slot (demo clock starts at 9 AM)
+  const next = state.slots.find(s=>!["cancelled","free"].includes(s.status));
+  if(next){
+    $("nextBox").innerHTML = `
+      <div class="next-time">${fmt(next.start)}</div>
+      <div class="next-meta"><b>${esc(next.subject)}</b><br>${esc(next.room)}${next.teacher?" · "+esc(next.teacher):""}<br><span class="countdown" id="countdown">${countdownText(next)}</span></div>`;
+    $("nextTag").textContent = next.status === "moved" ? "Moved" : next.status === "online" ? "Online" : "Confirmed";
+  } else {
+    $("nextBox").innerHTML = `<div class="next-meta"><b>No more classes today</b><br>Everything is cancelled or free.</div>`;
+    $("nextTag").textContent = "Done";
+  }
+
+  // Phone preview
+  $("phoneList").innerHTML = state.slots.map(slot=>`
+    <div class="mini ${slot.status==="cancelled"?"cancelled":""}">
+      <span><b>${esc(slot.subject)}</b><br><span style="color:var(--muted)">${esc(slot.room)}</span></span>
+      <span class="t">${slot.status==="cancelled" ? "Cancelled" : fmt(slot.start)}</span>
+    </div>`).join("");
+  $("phoneSub").textContent = "Synced " + new Date().toLocaleTimeString([], {hour:"numeric",minute:"2-digit",second:"2-digit"});
+
+  // Claims + stats
+  const counts = {confirmed:0, unconfirmed:0, disputed:0};
+  state.claims.forEach(c=>{ if(counts[c.status]!==undefined) counts[c.status]++; });
+  $("statConfirmed").textContent = counts.confirmed;
+  $("statUnconfirmed").textContent = counts.unconfirmed;
+  $("statDisputed").textContent = counts.disputed;
+  $("claims").innerHTML = state.claims.length ? state.claims.map(c=>`
+    <div class="claim">
+      <div class="claim-top">
+        <span class="tag ${c.status}">${c.status[0].toUpperCase()+c.status.slice(1)}</span>
+        <span class="src">${esc(SOURCE_LABEL[c.source])} · ${esc(c.at)}</span>
+        <span class="rank">rank ${c.rank}/3</span>
+      </div>
+      <p class="claim-msg" style="margin-top:8px">“${esc(c.message)}”</p>
+      <p>${esc(c.note)}</p>
+    </div>`).join("")
+    : `<div class="empty">No updates yet.<br>Paste a message above, or run the judge demo.</div>`;
+
+  const live = state.slots.filter(x=>!["cancelled","free"].includes(x.status)).length;
+  const off = state.slots.filter(x=>x.status==="cancelled").length;
+  const free = state.slots.filter(x=>x.status==="free").length;
+  $("daySummary").innerHTML = `<b>${live} class${live===1?"":"es"}</b> on` +
+    (off ? ` · ${off} cancelled` : "") + (free ? ` · ${free} free slot${free===1?"":"s"}` : "") +
+    (state.claims.length ? ` · ${state.claims.length} update${state.claims.length===1?"":"s"} applied` : " · no changes yet today");
+
+  $("undoBtn").disabled = !state.history.length;
+  const redoBtn = $("redoBtn"); if(redoBtn) redoBtn.disabled = !(state.future||[]).length;
+  const badge = $("notifyBadge");
+  if(badge){ badge.hidden = !state.unread; badge.textContent = state.unread > 9 ? "9+" : state.unread; }
+  renderNotifications();
+}
+function renderNotifications(){
+  const list = $("notifyList"); if(!list) return;
+  list.innerHTML = state.notifications.length ? state.notifications.map(n=>`
+    <div class="notif"><time>${esc(n.at)}</time><br><b>${esc(n.title)}</b><p>${esc(n.body)}</p></div>`).join("")
+    : `<div class="empty">No alerts yet. Paste an update or run the demo.</div>`;
+}
+
+/* ---------------- Why sheet ---------------- */
+function showWhy(slotId){
+  const slot = state.slots.find(s=>s.id===slotId);
+  const related = claimsFor(slotId).slice().reverse(); // oldest first: the story
+  $("whyTitle").textContent = "Why is " + slot.subject + " " +
+    (slot.status==="cancelled" ? "cancelled" : slot.status==="moved" ? "at " + fmt(slot.start) : slot.status) + "?";
+  $("whyBody").innerHTML =
+    related.map(c=>`
+      <div class="evidence">
+        <span class="src">${esc(SOURCE_LABEL[c.source])} · ${esc(c.at)} · ${esc(c.status)}</span>
+        “${esc(c.message)}”
+        <div style="color:var(--muted);font-size:13px;margin-top:5px">${esc(c.note)}</div>
+      </div>`).join("") +
+    `<div class="rule"><b>The rule:</b> teacher notices (rank 3) outrank CR updates (rank 2),
+     which outrank student messages (rank 1). A later correction from an equal or higher
+     source wins. Uncertain rumours are shown but never rewrite the timetable.</div>
+     <button class="btn" type="button" onclick="document.getElementById('whyOverlay').classList.remove('show')">Got it</button>`;
+  $("whyOverlay").classList.add("show");
+}
+$("whyClose").addEventListener("click", ()=>$("whyOverlay").classList.remove("show"));
+document.querySelectorAll("[data-close]").forEach(btn=>{
+  btn.addEventListener("click", ()=>$(btn.dataset.close).classList.remove("show"));
+});
+document.querySelectorAll(".overlay").forEach(ov=>{
+  ov.addEventListener("click", (e)=>{ if(e.target===ov) ov.classList.remove("show"); });
+});
+document.addEventListener("keydown", (e)=>{
+  if(e.key === "Escape") document.querySelectorAll(".overlay.show").forEach(ov=>ov.classList.remove("show"));
+  if(e.key === "/" && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){
+    e.preventDefault(); $("searchInput")?.focus();
+  }
+});
+$("whyOverlay").addEventListener("click", (e)=>{ if(e.target.id==="whyOverlay") e.currentTarget.classList.remove("show"); });
+
+/* ---------------- Toast ---------------- */
+let toastTimer;
+function toast(msg){
+  const el = $("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>el.classList.remove("show"), 3200);
+}
+
+/* ---------------- Actions ---------------- */
+const SAMPLES = [
+  {label:"DBMS class is cancelled today", source:"cr"},
+  {label:"Correction: DBMS at 2 PM in Lab 3", source:"cr"},
+  {label:"Maybe DBMS will be online", source:"student"},
+  {label:"FEE class will be in Room 118", source:"teacher"},
+  {label:"Maths class is cancelled", source:"teacher"},
+];
+$("samples").innerHTML = SAMPLES.map((s,i)=>`<button type="button" class="sample" data-sample="${i}">${esc(s.label)}</button>`).join("");
+document.querySelectorAll("[data-sample]").forEach(btn=>{
+  btn.addEventListener("click", ()=>{
+    const s = SAMPLES[Number(btn.dataset.sample)];
+    $("msgInput").value = s.label;
+    setSource(s.source);
+    $("msgInput").focus();
+  });
+});
+
+function showResult(r){
+  const box = $("resultBox");
+  box.className = "result show " + r.level;
+  box.innerHTML = "<b>" + esc(r.title) + "</b>" + esc(r.body);
+}
+function setSource(v){
+  $("sourceSelect").value = v;
+  document.querySelectorAll("#sourceSeg button").forEach(b=>b.classList.toggle("active", b.dataset.src===v));
+}
+document.querySelectorAll("#sourceSeg button").forEach(b=>{
+  b.addEventListener("click", ()=>setSource(b.dataset.src));
+});
+$("shareBtn").addEventListener("click", async ()=>{
+  const lines = state.slots.map(x =>
+    fmt(x.start) + " — " + x.subject + (x.status==="cancelled" ? " (cancelled)" :
+    x.status==="free" ? "" : ", " + x.room + (x.status==="moved" ? " (moved)" : x.status==="online" ? " (online)" : "")));
+  const text = "Today's classes (updated):\n" + lines.join("\n") + "\n— via ScheduleSync";
+  try{ await navigator.clipboard.writeText(text); toast("Copied — paste it in the class group"); }
+  catch(e){ toast("Copy blocked by the browser — select the timetable instead"); }
+});
+$("applyBtn").addEventListener("click", ()=>{
+  const raw = $("msgInput").value.trim();
+  if(!raw){ showResult({level:"warn", title:"Paste a message first", body:"Or tap one of the sample messages above."}); return; }
+  const lines = raw.split(/\n+/).map(x=>x.trim()).filter(Boolean);
+  if(lines.length === 1){
+    const r = applyMessage(lines[0], $("sourceSelect").value);
+    showResult(r);
+    if(r.ok) $("msgInput").value = "";
+    return;
+  }
+  let applied = 0; const notes = [];
+  for(const line of lines){
+    const r = applyMessage(line, $("sourceSelect").value);
+    if(r.ok) applied++; else notes.push(r.title);
+  }
+  showResult({level: applied ? "ok" : "warn",
+    title: applied + " of " + lines.length + " updates applied",
+    body: notes.length ? "Skipped: " + notes.join("; ") + "." : "All messages applied in order. Check the timeline and alerts."});
+  if(applied) $("msgInput").value = "";
+});
+$("msgInput").addEventListener("keydown", (e)=>{
+  if((e.metaKey || e.ctrlKey) && e.key === "Enter") $("applyBtn").click();
+});
+
+$("undoBtn").addEventListener("click", ()=>{
+  const snap = state.history.pop();
+  if(!snap) return;
+  state.future = state.future || [];
+  state.future.push(snapshot());
+  const prev = JSON.parse(snap);
+  state.slots = prev.slots; state.claims = prev.claims; state.lastSubject = prev.lastSubject;
+  save(); render();
+  showResult({level:"ok", title:"Undone", body:"The timetable is back to how it was before the last update."});
+  toast("Last change undone");
+});
+$("redoBtn").addEventListener("click", ()=>{
+  const snap = (state.future||[]).pop();
+  if(!snap) return;
+  state.history.push(snapshot());
+  const nextState = JSON.parse(snap);
+  state.slots = nextState.slots; state.claims = nextState.claims; state.lastSubject = nextState.lastSubject;
+  save(); render();
+  toast("Change redone");
+});
+
+$("resetBtn").addEventListener("click", ()=>{
+  demoToken++; demoRunning = false;
+  state = sampleState();
+  save(); render();
+  document.querySelectorAll("#demoSteps li").forEach((li,i)=>{
+    li.classList.remove("done","active");
+    li.querySelector(".num").textContent = String(i+1);
+  });
+  document.querySelectorAll("#demoSegs i").forEach(seg=>seg.className="");
+  $("resultBox").className = "result";
+  $("demoDone").className = "demo-done";
+  $("demoProgress").className = "progress";
+  $("demoStatus").textContent = "";
+  $("demoBar").classList.remove("show");
+  $("pasteCard").classList.remove("demo-focus");
+  $("applyBtn").disabled = false;
+  $("runDemoBtn").disabled = false;
+  $("runDemoBtn").textContent = "Run the demo";
+  toast("Demo reset to the sample timetable");
+});
+
+$("addBtn").addEventListener("click", ()=>{
+  const subject = $("addSubject").value.trim();
+  const time = $("addTime").value;
+  const room = $("addRoom").value.trim() || "Room TBA";
+  if(!subject || !time){ toast("Add a subject and a time first"); return; }
+  pushHistory();
+  const id = "s" + Date.now();
+  state.slots.push({id, subject, start:time, end:addHour(time), room, teacher:"", status:"confirmed"});
+  state.slots.sort((a,b)=>a.start.localeCompare(b.start));
+  notify(subject + " added", "Manual entry at " + fmt(time) + ", " + room + ".");
+  save(); render(id);
+  $("addSubject").value = ""; $("addRoom").value = "";
+  toast(subject + " added at " + fmt(time));
+});
+
+/* ---------------- Judge demo sequence ---------------- */
+const sleep = (ms)=>new Promise(r=>setTimeout(r,ms));
+let demoRunning = false;
+let demoToken = 0;
+
+function setDemoStep(active, doneCount){
+  document.querySelectorAll("#demoSteps li").forEach((li,i)=>{
+    li.classList.toggle("active", i === active);
+    li.classList.toggle("done", i < doneCount);
+    const num = li.querySelector(".num");
+    if(num) num.textContent = i < doneCount ? "✓" : String(i+1);
+  });
+  document.querySelectorAll("#demoSegs i").forEach((seg,i)=>{
+    seg.className = i < doneCount ? "done" : (i === active ? "active" : "");
+  });
+  $("demoProgress").querySelector("i").style.width =
+    Math.round(doneCount/3*100) + "%";
+}
+function showDemoBar(stepLabel, message, outcome){
+  $("demoBarStep").textContent = stepLabel;
+  $("demoBarMsg").textContent = message;
+  $("demoBarOut").textContent = outcome;
+  $("demoStatus").textContent = stepLabel + " — " + outcome;
+  $("demoBar").classList.add("show");
+}
+function endDemoUi(buttonText){
+  demoRunning = false;
+  const btn = $("runDemoBtn");
+  btn.disabled = false; btn.textContent = buttonText;
+  $("applyBtn").disabled = false;
+  $("pasteCard").classList.remove("demo-focus");
+  $("applyBtn").classList.remove("demo-pulse");
+  $("demoStopBtn").hidden = true;
+  $("demoCloseBtn").hidden = false;
+}
+$("demoStopBtn").addEventListener("click", ()=>{
+  demoToken++;
+  setDemoStep(-1, document.querySelectorAll("#demoSteps li.done").length);
+  showDemoBar("Demo stopped", "You can keep editing this timetable, or run the demo again.",
+    "Nothing is locked — paste your own message above.");
+  $("demoWhyBtn").hidden = !state.claims.length;
+  endDemoUi("Run the demo again");
+});
+$("demoCloseBtn").addEventListener("click", ()=>$("demoBar").classList.remove("show"));
+$("demoWhyBtn").addEventListener("click", ()=>{
+  const dbms = state.slots.find(x=>x.subject==="DBMS");
+  $("demoBar").classList.remove("show");
+  if(dbms) showWhy(dbms.id);
+});
+
+$("runDemoBtn").addEventListener("click", async ()=>{
+  if(demoRunning) return;
+  const token = ++demoToken;
+  const alive = ()=>token === demoToken;
+  const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const wait = (ms)=>sleep(reduced ? Math.min(ms, 250) : ms);
+  demoRunning = true;
+  const btn = $("runDemoBtn");
+  btn.disabled = true; btn.textContent = "Demo running…";
+  $("applyBtn").disabled = true;
+  $("demoWhyBtn").hidden = true;
+  $("demoStopBtn").hidden = false;
+  $("demoCloseBtn").hidden = true;
+
+  state = sampleState(); save(); render();
+  $("demoDone").className = "demo-done";
+  $("resultBox").className = "result";
+  const bar = $("demoProgress"); bar.className = "progress show";
+  setDemoStep(0, 0);
+  showDemoBar("Step 1 of 3", "A normal morning starts with one message…",
+    "Watch DBMS in the timetable as each message lands.");
+  $("pasteCard").classList.add("demo-focus");
+  $("pasteCard").scrollIntoView({behavior:reduced ? "auto" : "smooth", block:"center"});
+  await wait(900); if(!alive()) return;
+
+  const steps = [
+    {msg:"DBMS class is cancelled today", source:"cr",
+     who:"CR pastes", outcome:"DBMS is now marked cancelled — students stop guessing."},
+    {msg:"Correction: DBMS at 2 PM in Lab 3", source:"cr",
+     who:"CR corrects it", outcome:"The correction wins: DBMS is back, at 2:00 PM in Lab 3."},
+    {msg:"Maybe DBMS will be online", source:"student",
+     who:"A student guesses", outcome:"Marked unconfirmed. The CR's 2:00 PM Lab 3 plan stays."},
+  ];
+
+  for(let i=0;i<steps.length;i++){
+    const step = steps[i];
+    setDemoStep(i, i);
+    showDemoBar("Step " + (i+1) + " of 3 · " + step.who,
+      "“" + step.msg + "”", "Reading the subject, change and source…");
+    $("msgInput").value = step.msg;
+    setSource(step.source);
+    await wait(1150); if(!alive()) return;
+
+    $("applyBtn").classList.add("demo-pulse");
+    await wait(350); if(!alive()) return;
+    const r = applyMessage(step.msg, step.source);
+    $("applyBtn").classList.remove("demo-pulse");
+    showResult(r);
+    $("msgInput").value = "";
+    setDemoStep(-1, i+1);
+    showDemoBar("Step " + (i+1) + " of 3 · done",
+      "“" + step.msg + "”", step.outcome);
+
+    const dbms = state.slots.find(x=>x.subject==="DBMS");
+    document.getElementById("slot-" + dbms.id)
+      ?.scrollIntoView({behavior:reduced ? "auto" : "smooth", block:"nearest"});
+    await wait(1650); if(!alive()) return;
+    if(i < steps.length - 1){
+      $("pasteCard").scrollIntoView({behavior:reduced ? "auto" : "smooth", block:"center"});
+      await wait(550); if(!alive()) return;
+    }
+  }
+
+  const dbms = state.slots.find(x=>x.subject==="DBMS");
+  const done = $("demoDone");
+  done.className = "demo-done show";
+  done.innerHTML = "<b>Demo complete.</b> One answer survived: DBMS at " + fmt(dbms.start) +
+    " in " + esc(dbms.room) + ". The rumour stayed unconfirmed. " +
+    "Tap <b>Why DBMS?</b> below for the full evidence trail.";
+  showDemoBar("Demo complete", "DBMS · " + fmt(dbms.start) + " · " + dbms.room,
+    "Cancelled, corrected, then protected from a rumour — with a reason kept for every change.");
+  $("demoWhyBtn").hidden = false;
+  endDemoUi("Run the demo again");
+});
+
+/* ---------------- Search / filter ---------------- */
+$("searchInput").addEventListener("input", ()=>render());
+$("statusFilter").addEventListener("change", ()=>render());
+
+/* ---------------- Theme ---------------- */
+function applyTheme(theme){
+  document.documentElement.dataset.theme = theme;
+  $("themeBtn").textContent = theme === "dark" ? "Light" : "Dark";
+  try{ localStorage.setItem("schedulesync-theme", theme); }catch(e){}
+}
+(function initTheme(){
+  let theme = null;
+  try{ theme = localStorage.getItem("schedulesync-theme"); }catch(e){}
+  if(!theme) theme = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  applyTheme(theme);
+})();
+$("themeBtn").addEventListener("click", ()=>{
+  applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+});
+
+/* ---------------- Edit / delete a slot ---------------- */
+let editingId = null;
+function openEdit(slotId){
+  const slot = state.slots.find(x=>x.id===slotId);
+  if(!slot) return;
+  editingId = slotId;
+  $("editTitle").textContent = "Edit " + slot.subject;
+  $("editSubject").value = slot.subject;
+  $("editStart").value = slot.start;
+  $("editEnd").value = slot.end;
+  $("editRoom").value = slot.room;
+  $("editTeacher").value = slot.teacher || "";
+  $("editStatus").value = slot.status;
+  $("editError").className = "result bad";
+  $("editOverlay").classList.add("show");
+  $("editSubject").focus();
+}
+function editError(msg){
+  const box = $("editError");
+  box.className = "result show bad";
+  box.innerHTML = "<b>Check this</b>" + esc(msg);
+}
+$("saveSlotBtn").addEventListener("click", ()=>{
+  const slot = state.slots.find(x=>x.id===editingId);
+  if(!slot) return;
+  const subject = $("editSubject").value.trim();
+  const start = $("editStart").value, end = $("editEnd").value;
+  const room = $("editRoom").value.trim() || "Room TBA";
+  const teacher = $("editTeacher").value.trim();
+  const status = $("editStatus").value;
+  if(!subject) return editError("Subject cannot be empty.");
+  if(!start || !end || end <= start) return editError("End time must be after the start time.");
+  const candidate = {...slot, subject, start, end, room, teacher, status};
+  const clash = findConflicts(state.slots.map(x=>x.id===editingId ? candidate : x));
+  if(clash.length && !["cancelled","free"].includes(status)){
+    return editError(subject + " would overlap " + clash[0].find(x=>x.id!==editingId).subject + ". Pick another time, or cancel/free one of them.");
+  }
+  pushHistory();
+  Object.assign(slot, candidate);
+  state.slots.sort((a,b)=>a.start.localeCompare(b.start));
+  notify(subject + " edited", "Now " + fmt(start) + "–" + fmt(end) + ", " + room + " (" + status + ").");
+  save(); render(slot.id);
+  $("editOverlay").classList.remove("show");
+  toast(subject + " updated");
+});
+$("deleteSlotBtn").addEventListener("click", ()=>{
+  const slot = state.slots.find(x=>x.id===editingId);
+  if(!slot) return;
+  pushHistory();
+  state.slots = state.slots.filter(x=>x.id!==editingId);
+  notify(slot.subject + " removed", "Deleted from today's timetable. Undo can bring it back.");
+  save(); render();
+  $("editOverlay").classList.remove("show");
+  toast(slot.subject + " deleted — Undo can restore it");
+});
+
+/* ---------------- Notifications panel ---------------- */
+$("notifyBtn").addEventListener("click", ()=>{
+  state.unread = 0; save(); render();
+  $("notifyOverlay").classList.add("show");
+});
+$("clearNotifyBtn").addEventListener("click", ()=>{
+  state.notifications = []; state.unread = 0; save(); render();
+});
+$("enableNotifyBtn").addEventListener("click", async ()=>{
+  if(!("Notification" in window)){ toast("This browser does not support notifications"); return; }
+  try{
+    const perm = await Notification.requestPermission();
+    toast(perm === "granted" ? "Browser notifications on" : "Notifications not enabled — in-app alerts still work");
+  }catch(e){ toast("Could not enable notifications — in-app alerts still work"); }
+});
+
+/* ---------------- Export / import / print ---------------- */
+function download(filename, content, type){
+  const blob = new Blob([content], {type});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url), 800);
+}
+function icsDate(time){
+  const d = new Date(); const [h,m] = time.split(":").map(Number);
+  d.setHours(h, m, 0, 0);
+  return d.getFullYear() + pad(d.getMonth()+1) + pad(d.getDate()) + "T" + pad(h) + pad(m) + "00";
+}
+function buildIcs(){
+  const stamp = new Date().toISOString().replace(/[-:]/g,"").split(".")[0] + "Z";
+  const events = state.slots.filter(x=>x.status!=="cancelled").map(x=>[
+    "BEGIN:VEVENT",
+    "UID:" + x.id + "@schedulesync",
+    "DTSTAMP:" + stamp,
+    "DTSTART:" + icsDate(x.start),
+    "DTEND:" + icsDate(x.end),
+    "SUMMARY:" + x.subject + (x.status==="moved" ? " (moved)" : x.status==="online" ? " (online)" : ""),
+    "LOCATION:" + x.room,
+    x.teacher ? "DESCRIPTION:Teacher: " + x.teacher : "DESCRIPTION:Via ScheduleSync",
+    "END:VEVENT",
+  ].join("\r\n"));
+  return ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//ScheduleSync//Demo//EN",...events,"END:VCALENDAR"].join("\r\n");
+}
+function buildCsv(){
+  const cell = (v)=>'"' + String(v ?? "").replace(/"/g,'""') + '"';
+  const rows = [["Subject","Start","End","Room","Teacher","Status"],
+    ...state.slots.map(x=>[x.subject, fmt(x.start), fmt(x.end), x.room, x.teacher||"", x.status])];
+  return rows.map(r=>r.map(cell).join(",")).join("\n");
+}
+$("exportBtn").addEventListener("click", ()=>$("exportOverlay").classList.add("show"));
+$("exportIcsBtn").addEventListener("click", ()=>{ download("schedulesync-today.ics", buildIcs(), "text/calendar"); toast("Calendar file downloaded"); });
+$("exportCsvBtn").addEventListener("click", ()=>{ download("schedulesync-today.csv", buildCsv(), "text/csv"); toast("CSV downloaded"); });
+$("exportJsonBtn").addEventListener("click", ()=>{
+  download("schedulesync-backup.json", JSON.stringify(state, null, 2), "application/json");
+  toast("Backup downloaded");
+});
+$("importJsonBtn").addEventListener("click", ()=>$("importFile").click());
+$("importFile").addEventListener("change", async (e)=>{
+  const file = e.target.files[0];
+  if(!file) return;
+  try{
+    const parsed = JSON.parse(await file.text());
+    if(!parsed || !Array.isArray(parsed.slots) || !parsed.slots.every(x=>x.subject && x.start && x.end)){
+      throw new Error("bad backup");
+    }
+    pushHistory();
+    state.slots = parsed.slots;
+    state.claims = Array.isArray(parsed.claims) ? parsed.claims : [];
+    state.notifications = Array.isArray(parsed.notifications) ? parsed.notifications : [];
+    state.lastSubject = parsed.lastSubject || null;
+    notify("Backup restored", state.slots.length + " classes loaded from backup.");
+    save(); render();
+    $("exportOverlay").classList.remove("show");
+    toast("Backup restored");
+  }catch(err){ toast("That file is not a valid ScheduleSync backup"); }
+  e.target.value = "";
+});
+$("printBtn").addEventListener("click", ()=>window.print());
+
+/* Keep the countdown honest while the page sits open */
+setInterval(()=>{ const el = $("countdown"); if(el) render(); }, 60000);
+
+render();
+</script>
+
+<script>
+(function(){
+  // Header: hide extra controls in a More menu
+  var topRight=document.querySelector('.top-right');
+  if(topRight){
+    var wrap=document.createElement('div');wrap.className='more-wrap';
+    var btn=document.createElement('button');btn.className='btn small';btn.type='button';btn.textContent='More';btn.setAttribute('aria-haspopup','true');
+    var panel=document.createElement('div');panel.className='more-panel';
+    ['notifyBtn','exportBtn','themeBtn','resetBtn','undoBtn','redoBtn'].forEach(function(id){
+      var el=document.getElementById(id);if(el)panel.appendChild(el);
+    });
+    wrap.appendChild(btn);wrap.appendChild(panel);topRight.appendChild(wrap);
+    btn.addEventListener('click',function(e){e.stopPropagation();panel.classList.toggle('show');});
+    document.addEventListener('click',function(e){if(!wrap.contains(e.target))panel.classList.remove('show');});
+    panel.addEventListener('click',function(){panel.classList.remove('show');});
+  }
+  // Timetable: search behind a toggle
+  var tools=document.querySelector('.tools');
+  var share=document.getElementById('shareBtn');
+  if(tools&&share){
+    var sb=document.createElement('button');sb.className='btn small';sb.type='button';sb.textContent='Search';
+    share.parentNode.insertBefore(sb,share);
+    sb.addEventListener('click',function(){tools.classList.toggle('show');if(tools.classList.contains('show'))document.getElementById('searchInput').focus();});
+  }
+  // Sample messages behind a link
+  var samples=document.getElementById('samples');
+  if(samples){
+    var ex=document.createElement('button');ex.className='examples-link';ex.type='button';ex.textContent='Show examples';
+    samples.parentNode.insertBefore(ex,samples);
+    ex.addEventListener('click',function(){var on=samples.classList.toggle('show');ex.textContent=on?'Hide examples':'Show examples';});
+  }
+  // Fold secondary cards: tap heading to open
+  ['Add a class','Student view','Update history'].forEach(function(label){
+    var card=document.querySelector('section[aria-label="'+label+'"]');
+    if(!card)return;
+    card.classList.add('fold');
+    var head=card.querySelector('.card-head');
+    if(head)head.addEventListener('click',function(){card.classList.toggle('open');});
+  });
+})();
+</script>
+</body>
+</html>

@@ -340,9 +340,49 @@ textarea:focus,select:focus,input:focus{outline-color:#b9cbc2}
 .logo .logo-dot{fill:#b5c69b}
 html[data-theme="dark"] .logo{color:#1d2a30}
 html[data-theme="dark"] .logo .logo-dot{fill:#5d7c52}
+
+/* Accessibility, mobile and dark-mode repairs */
+.skip{position:absolute;left:-9999px;top:0;background:var(--surface);color:var(--ink);padding:10px 16px;border-radius:0 0 10px 0;font-weight:650;z-index:90}
+.skip:focus{left:0}
+.parse-preview{display:none;margin-top:11px;background:var(--brand-soft);color:var(--ink);border-radius:10px;padding:9px 12px;font-size:13px;line-height:1.55}
+.parse-preview.show{display:block}
+.parse-preview b{font-weight:700}
+.row>*{min-width:118px}
+.top-in{flex-wrap:wrap}
+.slot h4,.slot p{overflow-wrap:anywhere}
+.claim-msg{overflow-wrap:anywhere}
+@media(max-width:640px){
+  .top-right{margin-left:0}
+  .head-actions .btn{padding:7px 9px}
+  .next-time{font-size:28px}
+  .demo-bar-actions .btn{padding:6px 8px}
+  .card-head{flex-wrap:wrap}
+  .head-actions{margin-left:0}
+  .stats{gap:7px}
+  .stat b{font-size:18px}
+}
+html[data-theme="dark"] header.top{background:#161d27}
+html[data-theme="dark"] .btn{border-color:#3a4656}
+html[data-theme="dark"] .chip{color:#b7c3d2}
+html[data-theme="dark"] .hero p.lead,html[data-theme="dark"] .demo-steps li,html[data-theme="dark"] .sample{color:#c3cedb}
+html[data-theme="dark"] .chatbox{background:#171e28}
+html[data-theme="dark"] .bubble{background:#26313f}
+html[data-theme="dark"] .bubble.me{background:#2b4030}
+html[data-theme="dark"] textarea,html[data-theme="dark"] select,html[data-theme="dark"] input[type=text],html[data-theme="dark"] input[type=time],html[data-theme="dark"] .tools input[type=search]{background:#141a22;border-color:#3a4656;color:var(--ink)}
+html[data-theme="dark"] .seg button.active{background:#141a22}
+html[data-theme="dark"] .claim{background:#1a212b}
+html[data-theme="dark"] .phone{background:var(--surface);border-color:#46536a}
+html[data-theme="dark"] .phone:before{background:#46536a}
+html[data-theme="dark"] .evidence{background:#141a22}
+html[data-theme="dark"] .slot{border-bottom-color:var(--line)}
+html[data-theme="dark"] .mini{border-bottom-color:var(--line)}
+html[data-theme="dark"] .slot.flash{background:#3a341c}
+html[data-theme="dark"] .tag.online{background:#2e2a3d;color:#c9bfe8}
+html[data-theme="dark"] .parse-preview{background:#22344a}
 </style>
 </head>
 <body>
+<a class="skip" href="#msgInput">Skip to paste an update</a>
 
 <header class="top">
   <div class="top-in">
@@ -396,7 +436,7 @@ html[data-theme="dark"] .logo .logo-dot{fill:#5d7c52}
       <section class="card next" aria-label="Next class">
         <div class="card-head">
           <div>
-            <h3>Next up today</h3>
+            <h3 id="nextTitle">Next up today</h3>
             <p id="todayLine">B.Tech IT · Section A</p>
           </div>
           <div class="head-actions"><span class="tag confirmed" id="nextTag">Confirmed</span></div>
@@ -465,9 +505,9 @@ html[data-theme="dark"] .logo .logo-dot{fill:#5d7c52}
             <div>
               <label class="f" id="sourceLabel">Who said it?</label>
               <div class="seg" role="group" aria-labelledby="sourceLabel" id="sourceSeg">
-                <button type="button" data-src="teacher">Teacher</button>
-                <button type="button" data-src="cr" class="active">CR</button>
-                <button type="button" data-src="student">Student</button>
+                <button type="button" data-src="teacher" aria-pressed="false">Teacher</button>
+                <button type="button" data-src="cr" class="active" aria-pressed="true">CR</button>
+                <button type="button" data-src="student" aria-pressed="false">Student</button>
               </div>
               <select id="sourceSelect" hidden aria-hidden="true" tabindex="-1">
                 <option value="teacher">Teacher's notice</option>
@@ -476,9 +516,10 @@ html[data-theme="dark"] .logo .logo-dot{fill:#5d7c52}
               </select>
             </div>
           </div>
+          <div class="parse-preview" id="parsePreview" aria-live="polite"></div>
           <button class="btn primary" id="applyBtn" type="button" style="width:100%;margin-top:16px;padding:13px">Update timetable</button>
           <div class="result" id="resultBox" role="status"></div>
-          <p class="hint">Teacher &gt; CR &gt; Student. Rumours are marked unconfirmed. Paste several messages, one per line, to apply them in order. Press <span class="kbd">Ctrl</span>+<span class="kbd">Enter</span> to update.</p>
+          <p class="hint">Teacher &gt; CR &gt; Student. Rumours are marked unconfirmed. Paste several messages, one per line, to apply them in order. Press <span class="kbd">Ctrl</span>+<span class="kbd">Enter</span> to update, <span class="kbd">Ctrl</span>+<span class="kbd">Z</span> to undo.</p>
         </div>
       </section>
 
@@ -635,11 +676,14 @@ const SOURCE_LABEL = { teacher: "Teacher's notice", cr: "CR / class rep", studen
 const STORAGE_KEY = "schedulesync-v1";
 
 const SUBJECT_ALIASES = [
-  ["DBMS", ["dbms","database","data base"]],
-  ["Engineering Mathematics", ["maths","math","engineering mathematics","eng maths"]],
-  ["FEE", ["fee","electronics","fundamentals of electronics"]],
-  ["C Programming", ["c programming","c lab","programming in c"]],
-  ["IWD", ["iwd","web development","internet and web"]],
+  ["DBMS", ["dbms","database management","database","data base"]],
+  ["Engineering Mathematics", ["engineering mathematics","eng maths","maths","math","mathematics"]],
+  ["FEE", ["fundamentals of electronics","electronics","fee"]],
+  ["C Programming", ["c programming","programming in c","c lab","c language"]],
+  ["IWD", ["internet and web development","web development","internet and web","iwd"]],
+  ["Data Structures", ["data structures","dsa"]],
+  ["Operating Systems", ["operating systems","operating system","os"]],
+  ["Computer Networks", ["computer networks","computer network","cn"]],
   ["Physics", ["physics"]],
   ["Chemistry", ["chemistry"]],
   ["English", ["english"]],
@@ -681,6 +725,21 @@ function load(){
     parsed.future = Array.isArray(parsed.future) ? parsed.future : [];
     parsed.unread = Number(parsed.unread) || 0;
     parsed.seq = Number(parsed.seq) || 0;
+    const okTime = (x)=>/^([01]\d|2[0-3]):[0-5]\d$/.test(x || "");
+    const okStatus = ["confirmed","moved","online","cancelled","free"];
+    parsed.slots = parsed.slots.filter(x=>x && typeof x.subject === "string" &&
+      okTime(x.start) && okTime(x.end)).map(x=>({
+        id: String(x.id || ("s" + Math.random().toString(36).slice(2, 8))),
+        subject: x.subject.slice(0, 80), start: x.start, end: x.end,
+        room: String(x.room || "Room TBA").slice(0, 60),
+        teacher: String(x.teacher || "").slice(0, 60),
+        status: okStatus.includes(x.status) ? x.status : "confirmed",
+      }));
+    if(!parsed.slots.length) return null;
+    parsed.claims = parsed.claims.slice(0, 100);
+    parsed.notifications = parsed.notifications.slice(0, 30);
+    parsed.history = parsed.history.slice(-30);
+    parsed.future = parsed.future.slice(-30);
     return parsed;
   }catch(e){ return null; }
 }
@@ -698,59 +757,115 @@ window.addEventListener("storage", (e)=>{
 });
 
 /* ---------------- Parser (AI-extraction stand-in) ---------------- */
+function escapeRegExp(x){ return x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
 function detectSubject(text){
-  const t = " " + text.toLowerCase() + " ";
-  for(const [name, aliases] of SUBJECT_ALIASES){
-    for(const a of aliases){
-      if(t.includes(" " + a + " ") || t.includes(" " + a + ",") || t.includes(" " + a + ".") || t.startsWith(" " + a)){
-        return name;
-      }
-    }
-  }
-  // Also match any subject already on today's timetable (e.g. manually added)
-  for(const slot of state.slots){
-    if(slot.subject.length > 2 && t.includes(slot.subject.toLowerCase())) return slot.subject;
-  }
+  const t = text.toLowerCase();
+  /* Earliest mention in the message wins; ties go to the longest alias,
+     so "DBMS and FEE swapped" reads DBMS first and "engineering
+     mathematics" beats plain "maths". Word boundaries stop "fees"
+     matching FEE or "database" matching inside another word. */
+  let best = null;
+  const consider = (name, alias)=>{
+    const m = new RegExp("\\b" + escapeRegExp(alias) + "\\b").exec(t);
+    if(!m) return;
+    if(!best || m.index < best.index ||
+       (m.index === best.index && alias.length > best.len))
+      best = {name, index:m.index, len:alias.length};
+  };
+  for(const [name, aliases] of SUBJECT_ALIASES)
+    for(const a of aliases) consider(name, a);
+  for(const slot of state.slots)
+    if(slot.subject.length > 2) consider(slot.subject, slot.subject.toLowerCase());
+  if(best) return best.name;
+  if(/\bc\s+(class|lecture|lab)\b/.test(t)) return "C Programming";
   return null;
+}
+function detectSecondSubject(text, first){
+  const t = text.toLowerCase();
+  let best = null;
+  const consider = (name, alias)=>{
+    if(name === first) return;
+    const m = new RegExp("\\b" + escapeRegExp(alias) + "\\b").exec(t);
+    if(m && (!best || m.index < best.index)) best = {name, index:m.index};
+  };
+  for(const [name, aliases] of SUBJECT_ALIASES)
+    for(const a of aliases) consider(name, a);
+  for(const slot of state.slots)
+    if(slot.subject.length > 2) consider(slot.subject, slot.subject.toLowerCase());
+  return best ? best.name : null;
+}
+function validTime(h, min){ return h >= 0 && h <= 23 && min >= 0 && min <= 59; }
+function to24(h, min, suffix){
+  if(suffix === "pm" && h < 12) h += 12;
+  if(suffix === "am" && h === 12) h = 0;
+  if(suffix === "baje" && h >= 1 && h <= 7) h += 12; // college afternoon: "2 baje" = 14:00
+  return validTime(h, min) ? pad(h) + ":" + pad(min) : null;
 }
 function detectTime(text){
   const t = text.toLowerCase();
-  let m = t.match(/(\d{1,2})(?::(\d{2}))?\s*(baje|pm|am)/);
+  /* Range first: "2-3 PM", "2 to 3:30 pm" */
+  let m = t.match(/\b(\d{1,2})(?::(\d{2}))?\s*(?:-|to)\s*(\d{1,2})(?::(\d{2}))?\s*(pm|am|baje)\b/);
   if(m){
-    let h = parseInt(m[1], 10);
-    const min = m[2] ? parseInt(m[2], 10) : 0;
-    if(m[3] === "pm" && h < 12) h += 12;
-    if(m[3] === "am" && h === 12) h = 0;
-    if(m[3] === "baje" && h >= 1 && h <= 7) h += 12; // college afternoon: "2 baje" = 14:00
-    return pad(h) + ":" + pad(min);
+    const start = to24(parseInt(m[1],10), m[2]?parseInt(m[2],10):0, m[5]);
+    const end = to24(parseInt(m[3],10), m[4]?parseInt(m[4],10):0, m[5]);
+    if(start) return {start, end: (end && end > start) ? end : null};
+  }
+  m = t.match(/\b(\d{1,2})(?:[:.](\d{2}))?\s*(baje|pm|am)\b/);
+  if(m){
+    const h = parseInt(m[1], 10), min = m[2] ? parseInt(m[2], 10) : 0;
+    if(h > 12) return null; // "13 pm" is a typo, not a time
+    const start = to24(h, min, m[3]);
+    return start ? {start, end:null} : null;
   }
   m = t.match(/\b([01]?\d|2[0-3]):([0-5]\d)\b/);
-  if(m) return pad(parseInt(m[1],10)) + ":" + m[2];
+  if(m){
+    let h = parseInt(m[1], 10); const min = parseInt(m[2], 10);
+    /* Bare "2:30" in a college message means afternoon; 8-12 stays morning/noon. */
+    if(h >= 1 && h <= 7) h += 12;
+    return {start: pad(h) + ":" + pad(min), end:null};
+  }
+  if(/\b(noon|dopahar)\b/.test(t)) return {start:"12:00", end:null};
   return null;
 }
 function detectRoom(text){
   let m = text.match(/\blab\s*-?\s*(\d+)\b/i);
   if(m) return "Lab " + m[1];
-  m = text.match(/\broom\s*(?:no\.?)?\s*(\d+)\b/i);
+  m = text.match(/\b(?:lt|lecture hall|lecture theatre)\s*-?\s*(\d+)\b/i);
+  if(m) return "LT-" + m[1];
+  m = text.match(/\b(seminar hall|auditorium|main hall)\b/i);
+  if(m) return m[1].replace(/\b\w/g, c=>c.toUpperCase());
+  m = text.match(/\broom\s*(?:no\.?|number)?\s*-?\s*(\d{2,4})\b/i);
   if(m) return "Room " + m[1];
-  m = text.match(/\broom\s*(\d{2,4})\b/i) || text.match(/\b(\d{3})\s*(?:mein|me|room)\b/i);
+  m = text.match(/\b(\d{3})\s*(?:mein|me|room)\b/i);
   if(m) return "Room " + m[1];
   return null;
 }
 function parseMessage(raw){
   const text = raw.trim();
   const t = text.toLowerCase();
-  const subject = detectSubject(text) || state.lastSubject;
-  const time = detectTime(text);
+  const detected = detectSubject(text);
+  const subject = detected || state.lastSubject;
+  const secondSubject = detected ? detectSecondSubject(text, detected) : null;
+  const timeInfo = detectTime(text);
+  const time = timeInfo ? timeInfo.start : null;
+  const endTime = timeInfo ? timeInfo.end : null;
   const room = detectRoom(text);
-  const uncertain = /\b(shayad|maybe|probably|lagta hai|sunna hai|suna hai)\b/.test(t);
-  const correction = /\b(nahi|nahin|actually|correction|update|change)\b/.test(t);
+  const uncertain = /\b(shayad|maybe|probably|might|lagta hai|sunna hai|suna hai|confirm nahi|not sure)\b/.test(t);
+  const correction = /\b(nahi|nahin|actually|correction|update|change|instead)\b/.test(t);
+  const tomorrow = /\btomorrow\b/.test(t);
+  const notCancelled = /\b(not cancelled|not canceled|cancel nahi|nahi cancel|class hogi|class will happen)\b/.test(t);
   let type = null;
-  if(/\b(cancel|cancelled|canceled|nahi hogi|nahin hogi|no class|class off|chhutti)\b/.test(t) && !time) type = "cancel";
-  else if(/\bonline\b/.test(t)) type = "online";
-  else if(time || room || correction) type = "move";
-  else if(/\b(hogi|hai|class|lecture)\b/.test(t)) type = "confirm";
-  return { text, subject, time, room, uncertain, correction, type };
+  if(/\b(swap|swapped|exchange|interchange)\b/.test(t) && secondSubject) type = "swap";
+  else if(/\b(extra|additional)\b[^.]{0,20}\b(class|lecture)\b/.test(t) && (time || room)) type = "extra";
+  else if(!notCancelled &&
+          /\b(cancel|cancelled|canceled|cancel ho|nahi hogi|nahin hogi|no class|class off|chhutti|will not be held|not happening|sir nahi|ma'am nahi|teacher absent|postponed|postpone)\b/.test(t) && !time)
+    type = "cancel";
+  else if(/\b(online|gmeet|google meet|zoom|ms teams|microsoft teams)\b/.test(t)) type = "online";
+  else if(time || room || correction || notCancelled ||
+          /\b(rescheduled|shifted|preponed|postponed to|moved to)\b/.test(t)) type = "move";
+  else if(/\b(hogi|hai|class|lecture)\b/.test(t) &&
+          !/\b(test|quiz|assignment|homework|exam)\b/.test(t)) type = "confirm";
+  return { text, subject, secondSubject, time, endTime, room, uncertain, correction, tomorrow, type };
 }
 function pad(n){ return String(n).padStart(2,"0"); }
 function fmt(time){
@@ -806,12 +921,22 @@ function findConflicts(slots){
 }
 function applyMessage(raw, source){
   const parsed = parseMessage(raw);
+  const dupe = state.claims.some(c =>
+    c.message.trim().toLowerCase() === parsed.text.toLowerCase() && c.source === source);
+  if(dupe){
+    return {ok:false, level:"warn", title:"Already applied",
+      body:"This exact message from the same source is already in the update history, so nothing was changed twice."};
+  }
+  if(parsed.tomorrow){
+    return {ok:false, level:"warn", title:"That sounds like tomorrow's update",
+      body:"This timetable shows today. Paste it again tomorrow morning, or add the class manually. Nothing was changed."};
+  }
   if(!parsed.subject){
     return {ok:false, level:"bad", title:"Couldn't find the subject",
       body:"Mention the subject name, e.g. “DBMS class is cancelled”. Nothing was changed."};
   }
   const slot = state.slots.find(s => s.subject === parsed.subject);
-  if(!slot){
+  if(!slot && parsed.type !== "extra"){
     return {ok:false, level:"bad", title:parsed.subject + " isn't on today's timetable",
       body:"Add it manually below first, then paste updates about it. Nothing was changed."};
   }
@@ -821,41 +946,82 @@ function applyMessage(raw, source){
   }
 
   const rank = SOURCE_RANK[source];
-  const prior = state.claims.filter(c => c.slotId === slot.id && c.status === "confirmed");
+  const prior = slot ? state.claims.filter(c => c.slotId === slot.id && c.status === "confirmed") : [];
   const highestPrior = prior.reduce((mx,c)=>Math.max(mx,c.rank), 0);
 
   pushHistory();
 
   const claim = {
-    id: "c" + (++state.seq), slotId: slot.id, subject: slot.subject,
+    id: "c" + (++state.seq), slotId: slot ? slot.id : null, subject: parsed.subject,
     message: parsed.text, source, rank, type: parsed.type,
     time: parsed.time, room: parsed.room,
     status: "confirmed", note: "", at: new Date().toLocaleTimeString([], {hour:"numeric",minute:"2-digit"}),
   };
 
-  if(parsed.uncertain && rank === 1){
+  if(parsed.uncertain){
     claim.status = "unconfirmed";
-    claim.note = "Uncertain wording from a student — shown to the class, but the timetable was not changed.";
+    claim.note = "Uncertain wording — shown to the class, but the timetable was not changed until someone confirms it.";
     state.claims.unshift(claim);
-    state.lastSubject = slot.subject;
-    notify("Unconfirmed rumour", slot.subject + ": “" + parsed.text + "” — timetable unchanged.");
+    state.lastSubject = parsed.subject;
+    notify("Unconfirmed rumour", parsed.subject + ": “" + parsed.text + "” — timetable unchanged.");
     save(); render();
     return {ok:true, level:"warn", title:"Marked unconfirmed",
-      body:"“" + parsed.text + "” sounds like a rumour, so " + slot.subject + " stays as scheduled until the CR or teacher confirms."};
+      body:"“" + parsed.text + "” is not certain yet, so " + parsed.subject + " stays as scheduled until it is confirmed."};
   }
 
   if(rank < highestPrior){
     claim.status = "disputed";
     claim.note = "A higher-ranked source already decided this class, so this claim did not change the timetable.";
     state.claims.unshift(claim);
-    state.lastSubject = slot.subject;
-    notify("Disputed update", slot.subject + ": official version kept over a lower-ranked claim.");
+    state.lastSubject = parsed.subject;
+    notify("Disputed update", parsed.subject + ": official version kept over a lower-ranked claim.");
     save(); render();
     return {ok:true, level:"warn", title:"Kept the official version",
-      body:"A " + SOURCE_LABEL[source].toLowerCase() + " can't override an earlier teacher/CR decision about " + slot.subject + ". The claim is saved as disputed."};
+      body:"A " + SOURCE_LABEL[source].toLowerCase() + " can't override an earlier teacher/CR decision about " + parsed.subject + ". The claim is saved as disputed."};
   }
 
   // Apply the change
+  if(parsed.type === "extra"){
+    const newSlot = {
+      id: "s" + Date.now() + (++state.seq), subject: parsed.subject,
+      start: parsed.time || "16:00",
+      end: parsed.endTime || addHour(parsed.time || "16:00"),
+      room: parsed.room || "Room TBA", teacher: "", status: "confirmed",
+    };
+    state.slots.push(newSlot);
+    claim.slotId = newSlot.id;
+    claim.note = "Extra class added at " + fmt(newSlot.start) + ", " + newSlot.room + ".";
+    state.slots.sort((a,b)=>a.start.localeCompare(b.start));
+    state.claims.unshift(claim);
+    state.lastSubject = parsed.subject;
+    const clash = findConflicts(state.slots);
+    notify(parsed.subject + " extra class", "Added at " + fmt(newSlot.start) + ", " + newSlot.room + ".");
+    save(); render(newSlot.id);
+    return {ok:true, level: clash.length ? "warn" : "ok", title:"Extra class added",
+      body: parsed.subject + " at " + fmt(newSlot.start) + ", " + newSlot.room + "." +
+        (clash.length ? " Note: it overlaps another class — see the clash warning above the timetable." : "")};
+  }
+  if(parsed.type === "swap"){
+    const other = state.slots.find(x => x.subject === parsed.secondSubject);
+    if(!other){
+      state.history.pop(); // nothing changed, do not leave an undo step
+      return {ok:false, level:"bad", title:parsed.secondSubject + " isn't on today's timetable",
+        body:"Both classes need to be on the timetable to swap them. Nothing was changed."};
+    }
+    const a = {start:slot.start, end:slot.end, room:slot.room};
+    slot.start = other.start; slot.end = other.end; slot.room = other.room; slot.status = "moved";
+    other.start = a.start; other.end = a.end; other.room = a.room; other.status = "moved";
+    claim.note = slot.subject + " and " + other.subject + " swapped slots. " +
+      slot.subject + " is now at " + fmt(slot.start) + ", " + other.subject + " at " + fmt(other.start) + ".";
+    state.slots.sort((x,y)=>x.start.localeCompare(y.start));
+    state.claims.unshift(claim);
+    state.lastSubject = slot.subject;
+    notify("Classes swapped", slot.subject + " ↔ " + other.subject + ". Source: " + SOURCE_LABEL[source] + ".");
+    save(); render(slot.id);
+    return {ok:true, level:"ok", title:"Classes swapped",
+      body: slot.subject + " now at " + fmt(slot.start) + " (" + slot.room + "), " +
+        other.subject + " at " + fmt(other.start) + " (" + other.room + ")."};
+  }
   const before = slot.subject + " at " + fmt(slot.start) + ", " + slot.room;
   if(parsed.type === "cancel"){
     slot.status = "cancelled";
@@ -863,11 +1029,11 @@ function applyMessage(raw, source){
   } else if(parsed.type === "online"){
     slot.status = "online";
     slot.room = "Online";
-    if(parsed.time){ slot.start = parsed.time; slot.end = addHour(parsed.time); }
+    if(parsed.time){ slot.start = parsed.time; slot.end = parsed.endTime || addHour(parsed.time); }
     claim.note = "Class moved online" + (parsed.time ? " at " + fmt(parsed.time) : "") + ".";
   } else if(parsed.type === "move"){
     const wasCancelled = slot.status === "cancelled";
-    if(parsed.time){ slot.start = parsed.time; slot.end = addHour(parsed.time); }
+    if(parsed.time){ slot.start = parsed.time; slot.end = parsed.endTime || addHour(parsed.time); }
     if(parsed.room) slot.room = parsed.room;
     slot.status = "moved";
     claim.note = (wasCancelled ? "Correction revived the cancelled class. " : "") +
@@ -884,10 +1050,13 @@ function applyMessage(raw, source){
   notify(slot.subject + (slot.status==="cancelled" ? " cancelled" : " updated"),
     slot.status==="cancelled" ? "No class today. Source: " + SOURCE_LABEL[source] + "."
       : "Now " + fmt(slot.start) + ", " + slot.room + ". Source: " + SOURCE_LABEL[source] + ".");
+  const clashNow = findConflicts(state.slots);
+  if(clashNow.length) claim.note += " Warning: this now overlaps another class.";
   save(); render(slot.id);
-  return {ok:true, level:"ok", title:"Timetable updated",
+  return {ok:true, level: clashNow.length ? "warn" : "ok", title:"Timetable updated",
     body: before + "  →  " + slot.subject + (slot.status==="cancelled" ? " cancelled" :
-      " at " + fmt(slot.start) + ", " + slot.room) + ". Students see this instantly."};
+      " at " + fmt(slot.start) + ", " + slot.room) + ". Students see this instantly." +
+      (clashNow.length ? " Note: it overlaps another class — see the clash warning above the timetable." : "")};
 }
 
 /* ---------------- Rendering ---------------- */
@@ -977,13 +1146,18 @@ function render(flashId){
     btn.addEventListener("click", ()=>openEdit(btn.dataset.edit));
   });
 
-  // Next class: first non-cancelled, non-free slot (demo clock starts at 9 AM)
-  const next = state.slots.find(s=>!["cancelled","free"].includes(s.status));
+  // Next class: the first live class that has not ended yet; after the
+  // last class, show tomorrow's first class instead of a stale one.
+  const nowHHMM = pad(new Date().getHours()) + ":" + pad(new Date().getMinutes());
+  const liveSlots = state.slots.filter(s=>!["cancelled","free"].includes(s.status));
+  const nextToday = liveSlots.find(s=>s.end > nowHHMM);
+  const next = nextToday || liveSlots[0];
   if(next){
     $("nextBox").innerHTML = `
       <div class="next-time">${fmt(next.start)}</div>
-      <div class="next-meta"><b>${esc(next.subject)}</b><br>${esc(next.room)}${next.teacher?" · "+esc(next.teacher):""}<br><span class="countdown" id="countdown">${countdownText(next)}</span></div>`;
-    $("nextTag").textContent = next.status === "moved" ? "Moved" : next.status === "online" ? "Online" : "Confirmed";
+      <div class="next-meta"><b>${esc(next.subject)}</b>${nextToday ? "" : " (tomorrow)"}<br>${esc(next.room)}${next.teacher?" · "+esc(next.teacher):""}<br><span class="countdown" id="countdown">${countdownText(next)}</span></div>`;
+    $("nextTitle").textContent = nextToday ? "Next up today" : "First class tomorrow";
+    $("nextTag").textContent = !nextToday ? "Tomorrow" : next.status === "moved" ? "Moved" : next.status === "online" ? "Online" : "Confirmed";
   } else {
     $("nextBox").innerHTML = `<div class="next-meta"><b>No more classes today</b><br>Everything is cancelled or free.</div>`;
     $("nextTag").textContent = "Done";
@@ -1061,6 +1235,19 @@ document.querySelectorAll("[data-close]").forEach(btn=>{
 document.querySelectorAll(".overlay").forEach(ov=>{
   ov.addEventListener("click", (e)=>{ if(e.target===ov) ov.classList.remove("show"); });
 });
+/* Return focus to the button that opened a sheet, for keyboard users. */
+let lastFocus = null;
+document.addEventListener("click", (e)=>{
+  const btn = e.target.closest("button");
+  if(btn) lastFocus = btn;
+}, true);
+new MutationObserver(()=>{
+  document.querySelectorAll(".overlay:not(.show)").forEach(()=>{});
+  if(!document.querySelector(".overlay.show") && lastFocus &&
+     document.activeElement && document.activeElement.closest(".overlay")){
+    lastFocus.focus();
+  }
+}).observe(document.body, {attributes:true, subtree:true, attributeFilter:["class"]});
 document.addEventListener("keydown", (e)=>{
   if(e.key === "Escape") document.querySelectorAll(".overlay.show").forEach(ov=>ov.classList.remove("show"));
   if(e.key === "/" && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){
@@ -1104,7 +1291,11 @@ function showResult(r){
 }
 function setSource(v){
   $("sourceSelect").value = v;
-  document.querySelectorAll("#sourceSeg button").forEach(b=>b.classList.toggle("active", b.dataset.src===v));
+  document.querySelectorAll("#sourceSeg button").forEach(b=>{
+    b.classList.toggle("active", b.dataset.src===v);
+    b.setAttribute("aria-pressed", b.dataset.src===v ? "true" : "false");
+  });
+  updatePreview();
 }
 document.querySelectorAll("#sourceSeg button").forEach(b=>{
   b.addEventListener("click", ()=>setSource(b.dataset.src));
@@ -1113,7 +1304,8 @@ $("shareBtn").addEventListener("click", async ()=>{
   const lines = state.slots.map(x =>
     fmt(x.start) + " — " + x.subject + (x.status==="cancelled" ? " (cancelled)" :
     x.status==="free" ? "" : ", " + x.room + (x.status==="moved" ? " (moved)" : x.status==="online" ? " (online)" : "")));
-  const text = "Today's classes (updated):\n" + lines.join("\n") + "\n— via ScheduleSync";
+  const dateLine = new Date().toLocaleDateString([], {weekday:"long", day:"numeric", month:"long"});
+  const text = "Today's classes — " + dateLine + " (updated):\n" + lines.join("\n") + "\n— via ScheduleSync";
   try{ await navigator.clipboard.writeText(text); toast("Copied — paste it in the class group"); }
   catch(e){ toast("Copy blocked by the browser — select the timetable instead"); }
 });
@@ -1124,7 +1316,7 @@ $("applyBtn").addEventListener("click", ()=>{
   if(lines.length === 1){
     const r = applyMessage(lines[0], $("sourceSelect").value);
     showResult(r);
-    if(r.ok) $("msgInput").value = "";
+    if(r.ok){ $("msgInput").value = ""; updatePreview(); }
     return;
   }
   let applied = 0; const notes = [];
@@ -1135,10 +1327,37 @@ $("applyBtn").addEventListener("click", ()=>{
   showResult({level: applied ? "ok" : "warn",
     title: applied + " of " + lines.length + " updates applied",
     body: notes.length ? "Skipped: " + notes.join("; ") + "." : "All messages applied in order. Check the timeline and alerts."});
-  if(applied) $("msgInput").value = "";
+  if(applied){ $("msgInput").value = ""; updatePreview(); }
 });
 $("msgInput").addEventListener("keydown", (e)=>{
   if((e.metaKey || e.ctrlKey) && e.key === "Enter") $("applyBtn").click();
+});
+function updatePreview(){
+  const box = $("parsePreview");
+  if(!box) return;
+  const raw = $("msgInput").value.trim();
+  const firstLine = raw.split(/\n+/).map(x=>x.trim()).filter(Boolean)[0] || "";
+  if(!firstLine){ box.className = "parse-preview"; box.textContent = ""; return; }
+  const p = parseMessage(firstLine);
+  const typeLabel = {cancel:"Cancelled", move:"Moved / changed", online:"Online",
+    confirm:"Confirmed", extra:"Extra class", swap:"Swap classes"}[p.type] || "Not clear yet";
+  const bits = [p.subject || "subject not found", typeLabel];
+  if(p.secondSubject && p.type === "swap") bits.push("with " + p.secondSubject);
+  if(p.time) bits.push(fmt(p.time) + (p.endTime ? "–" + fmt(p.endTime) : ""));
+  if(p.room) bits.push(p.room);
+  if(p.uncertain) bits.push("uncertain → unconfirmed");
+  if(p.tomorrow) bits.push("tomorrow — will not apply to today");
+  box.innerHTML = "<b>Reading:</b> " + esc(bits.join(" · ")) +
+    " <span style=\"color:var(--muted)\">(" + esc(SOURCE_LABEL[$("sourceSelect").value]) + ")</span>";
+  box.className = "parse-preview show";
+}
+$("msgInput").addEventListener("input", updatePreview);
+document.addEventListener("keydown", (e)=>{
+  if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+  if((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z"){
+    e.preventDefault();
+    if(e.shiftKey) $("redoBtn").click(); else $("undoBtn").click();
+  }
 });
 
 $("undoBtn").addEventListener("click", ()=>{
@@ -1289,6 +1508,7 @@ $("runDemoBtn").addEventListener("click", async ()=>{
       "“" + step.msg + "”", "Reading the subject, change and source…");
     $("msgInput").value = step.msg;
     setSource(step.source);
+    updatePreview();
     await wait(1150); if(!alive()) return;
 
     $("applyBtn").classList.add("demo-pulse");
@@ -1297,6 +1517,7 @@ $("runDemoBtn").addEventListener("click", async ()=>{
     $("applyBtn").classList.remove("demo-pulse");
     showResult(r);
     $("msgInput").value = "";
+    updatePreview();
     setDemoStep(-1, i+1);
     showDemoBar("Step " + (i+1) + " of 3 · done",
       "“" + step.msg + "”", step.outcome);
@@ -1424,10 +1645,15 @@ function download(filename, content, type){
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(()=>URL.revokeObjectURL(url), 800);
 }
-function icsDate(time){
+function icsDate(time, addDays){
   const d = new Date(); const [h,m] = time.split(":").map(Number);
   d.setHours(h, m, 0, 0);
+  if(addDays) d.setDate(d.getDate() + addDays);
   return d.getFullYear() + pad(d.getMonth()+1) + pad(d.getDate()) + "T" + pad(h) + pad(m) + "00";
+}
+function icsEscape(v){
+  return String(v ?? "").replace(/\\/g,"\\\\").replace(/;/g,"\\;")
+    .replace(/,/g,"\\,").replace(/\n/g,"\\n");
 }
 function buildIcs(){
   const stamp = new Date().toISOString().replace(/[-:]/g,"").split(".")[0] + "Z";
@@ -1436,16 +1662,20 @@ function buildIcs(){
     "UID:" + x.id + "@schedulesync",
     "DTSTAMP:" + stamp,
     "DTSTART:" + icsDate(x.start),
-    "DTEND:" + icsDate(x.end),
-    "SUMMARY:" + x.subject + (x.status==="moved" ? " (moved)" : x.status==="online" ? " (online)" : ""),
-    "LOCATION:" + x.room,
-    x.teacher ? "DESCRIPTION:Teacher: " + x.teacher : "DESCRIPTION:Via ScheduleSync",
+    "DTEND:" + icsDate(x.end, x.end <= x.start ? 1 : 0),
+    "SUMMARY:" + icsEscape(x.subject) + (x.status==="moved" ? " (moved)" : x.status==="online" ? " (online)" : ""),
+    "LOCATION:" + icsEscape(x.room),
+    x.teacher ? "DESCRIPTION:Teacher: " + icsEscape(x.teacher) : "DESCRIPTION:Via ScheduleSync",
     "END:VEVENT",
   ].join("\r\n"));
   return ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//ScheduleSync//Demo//EN",...events,"END:VCALENDAR"].join("\r\n");
 }
 function buildCsv(){
-  const cell = (v)=>'"' + String(v ?? "").replace(/"/g,'""') + '"';
+  const cell = (v)=>{
+    let t = String(v ?? "");
+    if(/^[=+\-@]/.test(t)) t = "'" + t; // stop spreadsheet formula injection
+    return '"' + t.replace(/"/g,'""') + '"';
+  };
   const rows = [["Subject","Start","End","Room","Teacher","Status"],
     ...state.slots.map(x=>[x.subject, fmt(x.start), fmt(x.end), x.room, x.teacher||"", x.status])];
   return rows.map(r=>r.map(cell).join(",")).join("\n");
@@ -1463,9 +1693,20 @@ $("importFile").addEventListener("change", async (e)=>{
   if(!file) return;
   try{
     const parsed = JSON.parse(await file.text());
-    if(!parsed || !Array.isArray(parsed.slots) || !parsed.slots.every(x=>x.subject && x.start && x.end)){
+    const okTime = (x)=>/^([01]\d|2[0-3]):[0-5]\d$/.test(x || "");
+    const okStatus = ["confirmed","moved","online","cancelled","free"];
+    if(!parsed || !Array.isArray(parsed.slots) || !parsed.slots.length ||
+       !parsed.slots.every(x=>x && typeof x.subject === "string" && x.subject.trim() &&
+         okTime(x.start) && okTime(x.end))){
       throw new Error("bad backup");
     }
+    parsed.slots = parsed.slots.map(x=>({
+      id: String(x.id || ("s" + Math.random().toString(36).slice(2, 8))),
+      subject: x.subject.slice(0, 80), start: x.start, end: x.end,
+      room: String(x.room || "Room TBA").slice(0, 60),
+      teacher: String(x.teacher || "").slice(0, 60),
+      status: okStatus.includes(x.status) ? x.status : "confirmed",
+    }));
     pushHistory();
     state.slots = parsed.slots;
     state.claims = Array.isArray(parsed.claims) ? parsed.claims : [];
@@ -1498,7 +1739,8 @@ render();
       var el=document.getElementById(id);if(el)panel.appendChild(el);
     });
     wrap.appendChild(btn);wrap.appendChild(panel);topRight.appendChild(wrap);
-    btn.addEventListener('click',function(e){e.stopPropagation();panel.classList.toggle('show');});
+    btn.setAttribute('aria-expanded','false');
+    btn.addEventListener('click',function(e){e.stopPropagation();var on=panel.classList.toggle('show');btn.setAttribute('aria-expanded',on?'true':'false');});
     document.addEventListener('click',function(e){if(!wrap.contains(e.target))panel.classList.remove('show');});
     panel.addEventListener('click',function(){panel.classList.remove('show');});
   }
@@ -1508,7 +1750,8 @@ render();
   if(tools&&share){
     var sb=document.createElement('button');sb.className='btn small';sb.type='button';sb.textContent='Search';
     share.parentNode.insertBefore(sb,share);
-    sb.addEventListener('click',function(){tools.classList.toggle('show');if(tools.classList.contains('show'))document.getElementById('searchInput').focus();});
+    sb.setAttribute('aria-expanded','false');
+    sb.addEventListener('click',function(){var on=tools.classList.toggle('show');sb.setAttribute('aria-expanded',on?'true':'false');if(on)document.getElementById('searchInput').focus();});
   }
   // Sample messages behind a link
   var samples=document.getElementById('samples');
@@ -1523,7 +1766,10 @@ render();
     if(!card)return;
     card.classList.add('fold');
     var head=card.querySelector('.card-head');
-    if(head)head.addEventListener('click',function(){card.classList.toggle('open');});
+    if(head){head.setAttribute('role','button');head.setAttribute('tabindex','0');head.setAttribute('aria-expanded','false');
+      var toggleFold=function(){var on=card.classList.toggle('open');head.setAttribute('aria-expanded',on?'true':'false');};
+      head.addEventListener('click',toggleFold);
+      head.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();toggleFold();}});}
   });
 })();
 </script>

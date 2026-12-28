@@ -37,7 +37,10 @@ or skip a class that was actually happening.
 ## Features in this demo
 
 - Today view with next-class card and a corrected timeline
-- Paste-to-update message parsing (cancel / move / online / room change)
+- Paste-to-update message parsing (cancel / move / online / room change /
+  extra class / two-class swap), with a live "Reading:" preview before you
+  apply, time ranges ("2-3 PM"), Hinglish times ("2 baje"), LT/seminar-hall
+  rooms, and guards against duplicates, "not cancelled" and tomorrow's updates
 - Source-ranked conflict resolution (confirmed / unconfirmed / disputed)
 - "Why?" evidence sheet for every changed class
 - Undo **and redo**, reset, manual add-a-class, and full **edit/delete** for
@@ -51,7 +54,8 @@ or skip a class that was actually happening.
   spreadsheet (.csv), full JSON backup + restore, and a clean print view
 - **Bulk paste** — several messages, one per line, applied in order
 - **Dark mode** (follows the system, toggle in the header, remembered)
-- Live **countdown** to the next class, refreshed every minute
+- Live **countdown** to the next class, refreshed every minute; after the
+  last class it shows tomorrow's first class instead of a stale one
 - Guided judge demo: each step is narrated in a sticky progress bar
   (message → outcome), steps tick off with the expected result, and it can
   be stopped anytime; it ends with a one-tap "Why DBMS?" evidence view.
